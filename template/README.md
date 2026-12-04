@@ -5,9 +5,11 @@ the **Releases** of this repository.
 
 ## Without a computer
 
-1. Edit `app.ry` on github.com (the pencil icon), then *Commit changes*.
-2. Open the **Actions** tab: the build takes a few minutes.
-3. Open **Releases** on the phone and tap the `.apk` to install it
+1. While Rythme's repository is private: add a `REPOS_TOKEN` secret (Settings,
+   Secrets and variables, Actions), a GitHub token that can read it.
+2. Edit `app.ry` on github.com (the pencil icon), then *Commit changes*.
+3. Open the **Actions** tab: the build takes a few minutes.
+4. Open **Releases** on the phone and tap the `.apk` to install it
    (Android asks once to allow installs from the browser).
 
 ## With a computer

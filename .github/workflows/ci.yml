@@ -11,6 +11,14 @@ on:
 
 env:
   CARGO_TERM_COLOR: always
+  # Rythme comes from GitHub. While its repository is private, a REPOS_TOKEN
+  # secret (a GitHub token that can read it: Settings, Secrets and variables,
+  # Actions) is handed to git by a credential helper.
+  REPOS_TOKEN: ${{ secrets.REPOS_TOKEN }}
+  CARGO_NET_GIT_FETCH_WITH_CLI: "true"
+  GIT_CONFIG_COUNT: ${{ secrets.REPOS_TOKEN != '' && 1 || 0 }}
+  GIT_CONFIG_KEY_0: credential.https://github.com.helper
+  GIT_CONFIG_VALUE_0: '!f() { test "$1" = get && echo username=x-access-token && echo "password=$REPOS_TOKEN"; }; f'
 
 jobs:
   rust:
@@ -22,6 +30,12 @@ jobs:
         with:
           components: rustfmt, clippy
           targets: aarch64-linux-android
+      - name: Can Rythme be read?
+        run: |
+          if ! GIT_TERMINAL_PROMPT=0 git ls-remote https://github.com/maxlestage/Rythme HEAD > /dev/null 2>&1; then
+            echo "::error::The repository of Rythme cannot be read: add a REPOS_TOKEN secret, a GitHub token that can read maxlestage/Rythme (Settings, Secrets and variables, Actions)."
+            exit 1
+          fi
       - uses: actions/cache@v6
         with:
           path: |

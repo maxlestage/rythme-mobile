@@ -13,8 +13,11 @@ Toda la app cabe en [`template/app.ry`](template/app.ry): 20 líneas.
 1. Crea un repositorio en github.com y añade los archivos de
    [`template/`](template) (`app.ry` y `.github/workflows/android.yml`
    bastan).
-2. Edita `app.ry` en el navegador y confirma (*Commit changes*).
-3. La pestaña **Actions** comprueba, prueba y construye el APK, y lo publica
+2. Mientras el repositorio de Rythme sea privado, añade un secreto
+   `REPOS_TOKEN` a tu repositorio (Settings, Secrets and variables, Actions):
+   un token de GitHub que pueda leer `maxlestage/Rythme`.
+3. Edita `app.ry` en el navegador y confirma (*Commit changes*).
+4. La pestaña **Actions** comprueba, prueba y construye el APK, y lo publica
    en las **Releases**. Abre la release en el teléfono y toca el `.apk`.
 
 El APK de la plantilla está en las
