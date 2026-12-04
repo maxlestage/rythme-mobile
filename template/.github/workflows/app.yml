@@ -9,11 +9,15 @@
 #     (else app.rythme.<name>). For the App Store it is the bundle id of
 #     the provisioning profile.
 # iPhone, signed for TestFlight (an Apple Developer account), all optional:
-#   - secrets IOS_CERTIFICATE_P12 (the certificate and its key, a .p12 in
+#   - or, made by hand: secrets IOS_CERTIFICATE_P12 (the certificate and its key, a .p12 in
 #     base64), IOS_CERTIFICATE_PASSWORD, IOS_PROVISIONING_PROFILE (the
 #     .mobileprovision in base64): the .ipa is signed with them.
 #   - secrets APP_STORE_CONNECT_KEY_ID, APP_STORE_CONNECT_ISSUER_ID,
-#     APP_STORE_CONNECT_KEY (the .p8 in base64): the .ipa goes to TestFlight.
+#     APP_STORE_CONNECT_KEY (the text of the .p8): with these three alone,
+#     Apple makes the certificate and the profile (kept encrypted in the
+#     branch ios-signing) and the .ipa goes to TestFlight. The key: App Store
+#     Connect, Users and Access, Integrations, a team key with Admin access.
+#     The app must exist once in App Store Connect (Apps, +, New App).
 # Without them the .ipa is signed ad hoc, for SideStore or AltStore, which
 # sign it again with your Apple ID.
 name: App
@@ -107,7 +111,27 @@ jobs:
           restore-keys: ios-${{ runner.os }}-
       - name: Install rymo
         run: cargo install --locked --git https://github.com/maxlestage/rythme-mobile rymo
-      - name: The certificate and the profile
+      - name: The certificate and the profile, made by Apple (App Store Connect API)
+        if: env.APP_STORE_CONNECT_KEY_ID != '' && env.IOS_CERTIFICATE_P12 == ''
+        run: |
+          set -euo pipefail
+          # They are kept, encrypted with the API key, in the branch ios-signing,
+          # and used again until they expire (Apple allows few certificates).
+          store="$RUNNER_TEMP/ios-signing"
+          if git ls-remote --exit-code --heads origin ios-signing > /dev/null; then
+            git fetch --depth 1 origin ios-signing
+            git worktree add --detach "$store" FETCH_HEAD
+          else
+            git worktree add --orphan -b ios-signing "$store"
+          fi
+          rymo ios signing --store "$store"
+          cd "$store"
+          if [ -n "$(git status --porcelain)" ]; then
+            git add -A
+            git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "iOS signing files (encrypted)"
+            git push -q origin HEAD:refs/heads/ios-signing
+          fi
+      - name: The certificate and the profile, given as secrets
         if: env.IOS_CERTIFICATE_P12 != '' && env.IOS_PROVISIONING_PROFILE != ''
         run: |
           set -euo pipefail
@@ -126,17 +150,13 @@ jobs:
           echo "RYMO_IOS_PROFILE=$RUNNER_TEMP/profile.mobileprovision" >> "$GITHUB_ENV"
       - run: rymo check
       - run: rymo build ios
-      - name: TestFlight
-        if: env.RYMO_IOS_IDENTITY != '' && env.APP_STORE_CONNECT_KEY_ID != ''
-        run: |
-          mkdir -p ~/.appstoreconnect/private_keys
-          echo "$APP_STORE_CONNECT_KEY" | base64 --decode > ~/.appstoreconnect/private_keys/AuthKey_"$APP_STORE_CONNECT_KEY_ID".p8
-          xcrun altool --upload-app --type ios --file dist/*.ipa \
-            --apiKey "$APP_STORE_CONNECT_KEY_ID" --apiIssuer "$APP_STORE_CONNECT_ISSUER_ID"
       - uses: actions/upload-artifact@v7
         with:
           name: ios
           path: dist/*.ipa
+      - name: TestFlight
+        if: env.RYMO_IOS_IDENTITY != '' && env.APP_STORE_CONNECT_KEY_ID != ''
+        run: rymo ios upload
 
   release:
     needs: [android, ios]

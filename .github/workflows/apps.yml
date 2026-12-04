@@ -2,6 +2,9 @@
 # repository: the APK on Linux, the IPA on a Mac of GitHub; launches the
 # iPhone app in the simulator and keeps a screenshot of it; then publishes
 # the APK and the IPA in the Releases: the site links to them.
+# With the secrets APP_STORE_CONNECT_KEY_ID, APP_STORE_CONNECT_ISSUER_ID and
+# APP_STORE_CONNECT_KEY (and the variable APP_ID, the bundle id), the IPA is
+# signed by certificates Apple makes and goes to TestFlight.
 
 name: Apps
 
@@ -68,6 +71,11 @@ jobs:
 
   ios:
     runs-on: macos-26
+    env:
+      APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+      APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+      APP_STORE_CONNECT_KEY: ${{ secrets.APP_STORE_CONNECT_KEY }}
+      IOS_CERTIFICATE_P12: ""
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
@@ -116,12 +124,38 @@ jobs:
         with:
           name: simulator-screenshot
           path: shots/
+      - name: The id of the app (variable APP_ID), for the App Store
+        if: vars.APP_ID != ''
+        run: echo "RYMO_ID=${{ vars.APP_ID }}" >> "$GITHUB_ENV"
+      - name: The certificate and the profile, made by Apple (App Store Connect API)
+        if: env.APP_STORE_CONNECT_KEY_ID != '' && env.IOS_CERTIFICATE_P12 == ''
+        run: |
+          set -euo pipefail
+          # They are kept, encrypted with the API key, in the branch ios-signing,
+          # and used again until they expire (Apple allows few certificates).
+          store="$RUNNER_TEMP/ios-signing"
+          if git ls-remote --exit-code --heads origin ios-signing > /dev/null; then
+            git fetch --depth 1 origin ios-signing
+            git worktree add --detach "$store" FETCH_HEAD
+          else
+            git worktree add --orphan -b ios-signing "$store"
+          fi
+          rymo ios signing --store "$store" template
+          cd "$store"
+          if [ -n "$(git status --porcelain)" ]; then
+            git add -A
+            git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "iOS signing files (encrypted)"
+            git push -q origin HEAD:refs/heads/ios-signing
+          fi
       - name: The app for the iPhone
         run: rymo build ios template
       - uses: actions/upload-artifact@v7
         with:
           name: ios
           path: template/dist/*.ipa
+      - name: TestFlight
+        if: env.RYMO_IOS_IDENTITY != '' && env.APP_STORE_CONNECT_KEY_ID != ''
+        run: rymo ios upload template
 
   release:
     needs: [android, ios]

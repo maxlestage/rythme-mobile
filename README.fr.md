@@ -55,9 +55,16 @@ Rythme en dessine une avec la première lettre du nom de l'appli.
 
 Apple n'installe que des applis signées. Trois façons, sans Mac à vous :
 
-- **TestFlight** (compte Apple Developer) : donnez au workflow votre
-  certificat, votre profil et votre clé App Store Connect en secrets (la liste
-  est en tête de `app.yml`) ; chaque push envoie l'appli sur TestFlight.
+- **TestFlight** (compte Apple Developer), avec une seule clé d'API App Store
+  Connect : dans App Store Connect, *Utilisateurs et accès*, *Intégrations*,
+  *API App Store Connect*, créez une clé d'équipe avec l'accès **Admin** ;
+  donnez son ID, l'ID de l'émetteur et le texte du `.p8` en secrets
+  `APP_STORE_CONNECT_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID` et
+  `APP_STORE_CONNECT_KEY`, et le bundle id en variable `APP_ID`. Le workflow
+  enregistre le bundle id, fait créer certificat et profil par Apple (gardés
+  chiffrés dans la branche `ios-signing`), signe l'appli et l'envoie sur
+  TestFlight. Une seule fois, créez l'appli dans App Store Connect (*Apps*,
+  *+*, *Nouvelle app*, avec ce bundle id) : l'API ne le peut pas.
 - **SideStore** ou **AltStore** (Apple ID gratuit) : ils installent l'`.ipa`
   des Releases en le signant avec votre Apple ID (à refaire tous les 7 jours).
 - Dans le **simulateur** de Xcode, sur un Mac : `rymo build ios --simulator`.

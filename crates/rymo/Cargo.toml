@@ -1,6 +1,6 @@
 [package]
 name = "rymo"
-description = "Mobile apps written in Rythme: new, check, test, run, build android."
+description = "Mobile apps written in Rythme: new, check, test, run, build android and ios, TestFlight."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -10,3 +10,12 @@ publish = false
 
 [dependencies]
 rythme = { workspace = true, features = ["window"] }
+# The App Store Connect API (TestFlight): its tokens, its requests, and the
+# signing files kept encrypted between builds.
+ureq = { version = "3.5.2", features = ["json"] }
+serde_json = "1.0.154"
+base64 = "0.23.1"
+p256 = { version = "0.14.0", features = ["ecdsa", "pem"] }
+aes-gcm = "0.11.1"
+sha2 = "0.11.3"
+getrandom = "0.4.3"

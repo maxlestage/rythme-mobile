@@ -15,6 +15,7 @@
 //! ```
 
 mod android;
+mod apple;
 mod icon;
 mod ios;
 mod project;
@@ -32,6 +33,9 @@ Usage:
   rymo build android [folder]  makes dist/<app>.apk, for an Android phone
   rymo build ios [folder]      makes dist/<app>.ipa, for an iPhone (on a Mac);
                                --simulator: dist/<app>-simulator.zip, for Xcode's simulator
+  rymo ios signing [--store d]  with an App Store Connect API key: the certificate and the
+                               profile for TestFlight, made by Apple, kept encrypted in d
+  rymo ios upload [folder]     sends dist/<app>.ipa to App Store Connect, for TestFlight
   rymo doctor [android|ios]    says what is missing to build for Android and iOS
   rymo version                 the versions of rymo and Rythme
 
@@ -75,6 +79,18 @@ fn main() -> ExitCode {
                 check(&dir).and_then(|()| ios::build(&dir, simulator))
             }
         }
+        ["ios", "signing", rest @ ..] => {
+            let (store, rest) = match rest {
+                ["--store", store, rest @ ..] => (PathBuf::from(store), rest),
+                rest => (PathBuf::from(".rymo/ios-signing"), rest),
+            };
+            if rest.len() > 1 {
+                Err(format!("rymo ios signing [--store folder] [folder], not: {}", rest.join(" ")))
+            } else {
+                apple::signing(&folder(rest), &store)
+            }
+        }
+        ["ios", "upload", rest @ ..] if rest.len() <= 1 => apple::upload(&folder(rest)),
         ["build", ..] => Err("build what? `rymo build android` or `rymo build ios`".into()),
         ["doctor"] => android::doctor(None),
         ["doctor", which @ ("android" | "ios")] => android::doctor(Some(which)),

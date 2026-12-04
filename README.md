@@ -96,10 +96,16 @@ Rythme draws one with the first letter of the app's name.
 
 Apple installs only signed apps. Three ways, all without a Mac of your own:
 
-- **TestFlight** (an Apple Developer account): give the workflow your
-  certificate, provisioning profile and App Store Connect key as secrets (the
-  list is at the top of [`app.yml`](template/.github/workflows/app.yml)); each
-  push sends the app to TestFlight, which installs it on the iPhone.
+- **TestFlight** (an Apple Developer account), with one App Store Connect API
+  key and nothing else: in App Store Connect, *Users and Access*,
+  *Integrations*, *App Store Connect API*, make a team key with the **Admin**
+  access; give its id, its issuer id and the text of its `.p8` as the secrets
+  `APP_STORE_CONNECT_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID` and
+  `APP_STORE_CONNECT_KEY`, and the bundle id as the variable `APP_ID`. The
+  workflow registers the bundle id, has Apple make the certificate and the
+  profile (kept encrypted in the branch `ios-signing`), signs the app and
+  sends it to TestFlight. Once only, make the app in App Store Connect
+  (*Apps*, *+*, *New App*, with that bundle id): the API cannot.
 - **SideStore** or **AltStore** (a free Apple ID): they install the `.ipa` of
   the Releases and sign it with your Apple ID (again every 7 days).
 - In the **simulator** of Xcode, on a Mac: `rymo build ios --simulator`.

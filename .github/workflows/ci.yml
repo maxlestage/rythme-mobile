@@ -6,6 +6,8 @@ name: CI
 
 on:
   push:
+    # ios-signing keeps the encrypted signing files of the iPhone app.
+    branches-ignore: [ios-signing]
   pull_request:
   workflow_dispatch:
 

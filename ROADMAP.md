@@ -7,7 +7,8 @@
 - The iOS engine: the same, with UIKit, out of the notch.
 - The icon: `icon.png`, or one drawn by Rythme.
 - The GitHub workflow: the APK and the IPA in the Releases at each push, from
-  a phone; TestFlight with an Apple Developer account.
+  a phone; TestFlight with an Apple Developer account and one API key: the
+  certificate and the profile are made by Apple, from the workflow.
 
 ## Next
 
@@ -20,8 +21,6 @@
 - **Emulators**: `RYMO_TARGETS=x86_64-linux-android` already works; a
   `rymo run android` that installs on a connected phone.
 
-- **iOS signing from a phone**: a workflow that makes the certificate and the
-  profile with the App Store Connect API, from the key alone.
 - **iOS scenes**: UIKit's scene life cycle, which Apple will require after iOS 26.
 
 ## Later

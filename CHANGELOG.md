@@ -10,6 +10,12 @@
 - The workflow of `rymo new` (`app.yml`) builds the APK on Linux and the IPA on
   GitHub's Macs, sends it to TestFlight when the secrets are there, and puts
   both in one release.
+- **TestFlight from a phone**: `rymo ios signing` registers the bundle id and
+  has Apple make the distribution certificate and the App Store profile, with
+  an App Store Connect API key alone; they are kept encrypted (AES-256-GCM) in
+  the branch `ios-signing` and used again until they expire. `rymo ios upload`
+  sends the `.ipa` to App Store Connect. The app is signed with the
+  entitlements of the App Store (its id in its team), for the iPhone.
 - **Icons**: `icon.png` beside `app.ry`, or one that Rythme draws.
 - `rymo-engine`: what the Android and iOS engines share.
 - `rymo doctor [android|ios]`.

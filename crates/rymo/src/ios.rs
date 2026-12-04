@@ -96,7 +96,7 @@ pub fn info_plist(app: &Info, simulator: bool, version: &str, build: &str, icon:
         ("DTPlatformName", format!("<string>{platform}</string>")),
         ("LSRequiresIPhoneOS", "<true/>".into()),
         ("MinimumOSVersion", format!("<string>{MINIMUM_IOS}</string>")),
-        ("UIDeviceFamily", "<array><integer>1</integer><integer>2</integer></array>".into()),
+        ("UIDeviceFamily", "<array><integer>1</integer></array>".into()),
         ("UIRequiredDeviceCapabilities", "<array><string>arm64</string></array>".into()),
         ("UILaunchScreen", "<dict/>".into()),
         ("UIRequiresFullScreen", "<true/>".into()),
@@ -243,7 +243,7 @@ pub fn build(dir: &Path, simulator: bool) -> Result<(), String> {
         .args(["actool", "--compile"])
         .arg(&bundle)
         .args(["--platform", platform, "--minimum-deployment-target", MINIMUM_IOS, "--app-icon", "AppIcon"])
-        .args(["--target-device", "iphone", "--target-device", "ipad", "--output-format", "human-readable-text"])
+        .args(["--target-device", "iphone", "--output-format", "human-readable-text"])
         .arg("--output-partial-info-plist")
         .arg(project.join("icon.plist"))
         .arg(&assets)
@@ -257,6 +257,15 @@ pub fn build(dir: &Path, simulator: bool) -> Result<(), String> {
     let version = std::env::var("RYMO_VERSION").unwrap_or_else(|_| "1.0".into());
     let number = std::env::var("RYMO_BUILD").unwrap_or_else(|_| "1".into());
     write(bundle.join("Info.plist"), info_plist(&app, simulator, &version, &number, with_icon, &sdk(platform)).as_bytes())?;
+    if with_icon {
+        // What actool says the icon needs, beside what rymo wrote (it keeps rymo's keys).
+        let merge = format!("Merge {}", project.join("icon.plist").display());
+        let _ = Command::new("/usr/libexec/PlistBuddy")
+            .args(["-c", &merge])
+            .arg(bundle.join("Info.plist"))
+            .stdout(std::process::Stdio::null())
+            .status();
+    }
 
     sign(&bundle, &project, simulator)?;
 
@@ -295,19 +304,39 @@ fn sign(bundle: &Path, project: &Path, simulator: bool) -> Result<(), String> {
     let profile =
         std::env::var("RYMO_IOS_PROFILE").map_err(|_| "RYMO_IOS_IDENTITY is set: RYMO_IOS_PROFILE must name the provisioning profile")?;
     std::fs::copy(&profile, bundle.join("embedded.mobileprovision")).map_err(|e| format!("{profile}: {e}"))?;
-    // The entitlements of the app are those of its profile.
+    // The entitlements of an App Store app: its id in its team, nothing else.
     let decoded = project.join("profile.plist");
     let plist = Command::new("security").args(["cms", "-D", "-i", &profile]).output().map_err(|e| e.to_string())?;
     if !plist.status.success() {
         return Err(format!("{profile} is not a provisioning profile"));
     }
     std::fs::write(&decoded, &plist.stdout).map_err(|e| e.to_string())?;
+    let team = Command::new("plutil")
+        .args(["-extract", "TeamIdentifier.0", "raw", "-o", "-"])
+        .arg(&decoded)
+        .output()
+        .map_err(|e| e.to_string())?;
+    let team = String::from_utf8_lossy(&team.stdout).trim().to_string();
+    if team.is_empty() {
+        return Err(format!("{profile} names no team"));
+    }
+    let bundle_id = Command::new("plutil")
+        .args(["-extract", "CFBundleIdentifier", "raw", "-o", "-"])
+        .arg(bundle.join("Info.plist"))
+        .output()
+        .map_err(|e| e.to_string())?;
     let entitlements = project.join("entitlements.plist");
-    run(
-        Command::new("plutil").args(["-extract", "Entitlements", "xml1", "-o"]).arg(&entitlements).arg(&decoded),
-        "plutil (the entitlements of the profile)",
-    )?;
+    std::fs::write(&entitlements, entitlements_plist(&team, String::from_utf8_lossy(&bundle_id.stdout).trim()))
+        .map_err(|e| e.to_string())?;
     run(Command::new("codesign").args(["--force", "--sign", &identity, "--entitlements"]).arg(&entitlements).arg(bundle), "codesign")
+}
+
+/// The entitlements of an app signed for the App Store and TestFlight.
+pub fn entitlements_plist(team: &str, bundle_id: &str) -> String {
+    format!(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n\t<key>application-identifier</key>\n\t<string>{team}.{id}</string>\n\t<key>com.apple.developer.team-identifier</key>\n\t<string>{team}</string>\n\t<key>get-task-allow</key>\n\t<false/>\n\t<key>beta-reports-active</key>\n\t<true/>\n</dict>\n</plist>\n",
+        id = escape(bundle_id)
+    )
 }
 
 #[cfg(test)]
@@ -345,6 +374,13 @@ mod tests {
         assert!(!sim.contains("CFBundleIconName"));
         assert!(!sim.contains("DTXcode"));
         assert_eq!(p.matches("<key>").count(), p.matches("</key>").count());
+    }
+
+    #[test]
+    fn the_entitlements_name_the_app_in_its_team() {
+        let e = entitlements_plist("A1B2C3D4E5", "com.example.tempo");
+        assert!(e.contains("<string>A1B2C3D4E5.com.example.tempo</string>"));
+        assert!(e.contains("<key>get-task-allow</key>\n\t<false/>"));
     }
 
     #[test]
