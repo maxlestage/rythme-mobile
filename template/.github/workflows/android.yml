@@ -1,0 +1,58 @@
+# Builds the Android app at each push and puts the APK in the Releases of
+# the repository: open the latest release on the phone, tap the .apk.
+name: Android
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/bin
+            ~/.cargo/registry
+            ~/.cargo/git
+            .rymo/android/target
+          key: rymo-${{ runner.os }}-${{ github.sha }}
+          restore-keys: rymo-${{ runner.os }}-
+
+      - name: Install rymo and cargo-apk2
+        run: |
+          cargo install --locked --git https://github.com/maxlestage/rythme-mobile rymo
+          cargo install --locked cargo-apk2 --version 1.5.0
+
+      - name: Check
+        run: rymo check
+
+      - name: Test
+        run: rymo test
+
+      - name: Build the APK
+        run: rymo build android
+
+      - name: Publish the APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "build-${{ github.run_number }}" dist/*.apk \
+            --title "Build ${{ github.run_number }}" \
+            --notes "Open this page on an Android phone and tap the .apk to install the app. Built from ${{ github.sha }}." \
+            --latest

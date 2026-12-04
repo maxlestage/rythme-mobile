@@ -1,0 +1,5 @@
+/target/
+.rymo/
+dist/
+*.keystore
+.env

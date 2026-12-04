@@ -1,0 +1,187 @@
+# What every page has: the head for search engines, the header with its
+# menu and its languages, the complete footer, the button back to the top.
+
+use art
+use "../i18n.ry" as i18n
+
+repo = "https://github.com/maxlestage/rythme-mobile"
+rythme_repo = "https://github.com/maxlestage/Rythme"
+rythme_site = "https://maxlestage.github.io/Rythme/"
+facile_repo = "https://github.com/maxlestage/Facile"
+ryforge_repo = "https://github.com/maxlestage/RYFORGE"
+paquets_site = "https://rythme-paquets-8920fc92f8df.herokuapp.com"
+
+## The versions this site and the tool are built with.
+versions = "Rythme 1.2.0 · Facile 0.2.0 · Rust 1.100"
+
+## The manual of Rythme in a language (the Spanish readers get the English one).
+fn manual("fr") = "{rythme_repo}/blob/master/docs/reference.fr.md"
+fn manual(_) = "{rythme_repo}/blob/master/docs/reference.md"
+
+## The guide for teachers in a language.
+fn teaching("fr") = "{rythme_repo}/blob/master/docs/enseigner.md"
+fn teaching("es") = "{rythme_repo}/blob/master/docs/teaching.es.md"
+fn teaching(_) = "{rythme_repo}/blob/master/docs/teaching.md"
+
+## A link that leaves the site: in a new tab, without telling where it came from.
+fn out(href label) = a({href: href rel: "noopener" target: "_blank"}, label)
+
+## The links of the menu, as [anchor label].
+fn sections(t) = [
+  ["features", t.nav_features],
+  ["code", t.nav_code],
+  ["demo", t.nav_demo],
+  ["how", t.nav_how],
+  ["compare", t.nav_compare],
+  ["faq", t.nav_faq],
+]
+
+## The language switcher: each language, the current one marked. `rest` is
+## the path after the language (`""` or `"/legal"`).
+fn languages(lang rest t) = nav({class: "langs" "aria-label": t.lang_label}, [
+  art.globe(),
+  ul(i18n.languages.map do |code|
+    attrs = if code == lang
+      then {href: "/{code}{rest}" hreflang: code lang: code "aria-current": "true" class: "on"}
+      else {href: "/{code}{rest}" hreflang: code lang: code}
+    li(a(attrs, [abbr({title: i18n.name_of(code)}, upper(code))]))
+  end),
+])
+
+## The header: the logo, the menu (a disclosure on phones, a row on large
+## screens) and the languages.
+fn header_of(lang rest t)
+  links = sections(t).map { |s| li(a({href: "/{lang}" + "#" + s[0] class: "navlink"}, s[1])) }
+  header({class: "top" id: "top"}, [
+    div({class: "progress" "aria-hidden": "true"}, []),
+    div({class: "bar wrap"}, [
+      a({href: "/{lang}" class: "brand" "aria-label": "Rythme Mobile"}, [art.logo("top" 34), span({class: "brand-name"}, ["Rythme", span({class: "brand-m"}, " Mobile")])]),
+      nav({class: "nav-wide" "aria-label": t.menu}, [ul(links)]),
+      languages(lang rest t),
+      details({class: "menu"}, [
+        summary({"aria-label": t.menu}, [span({class: "burger" "aria-hidden": "true"}, [span({}, []), span({}, []), span({}, [])])]),
+        nav({class: "sheet" "aria-label": t.menu}, [
+          ul(links),
+          a({href: "/{lang}#start" class: "btn btn-primary"}, t.nav_start),
+          languages(lang rest t),
+        ]),
+      ]),
+    ]),
+  ])
+end
+
+## A column of links in the footer.
+fn column(title links) = div({class: "fcol"}, [h2({class: "ftitle"}, title), ul(links.map { |l| li(l) })])
+
+## The footer: everything one may look for, in five columns, then the
+## languages, the versions, the install card and the legal line.
+fn footer_of(lang rest t) = footer({class: "foot"}, [
+  art.waves("waves-foot"),
+  div({class: "foot-in wrap"}, [
+    div({class: "foot-brand"}, [
+      a({href: "/{lang}" class: "brand" "aria-label": "Rythme Mobile"}, [art.logo("foot" 44), span({class: "brand-name"}, ["Rythme", span({class: "brand-m"}, " Mobile")])]),
+      p({class: "foot-tag"}, t.footer_tagline),
+      p({class: "foot-about"}, t.footer_about),
+      div({class: "socials"}, [
+        a({href: repo rel: "noopener" target: "_blank" class: "social" "aria-label": "GitHub"}, [art.github()]),
+        a({href: "{repo}/releases" rel: "noopener" target: "_blank" class: "social apk" "aria-label": t.link_releases}, ["APK"]),
+        a({href: rythme_site rel: "noopener" target: "_blank" class: "social ry" "aria-label": t.link_playground}, [".ry"]),
+      ]),
+      div({class: "install"}, [
+        strong(t.install_title),
+        p(t.install_text),
+      ]),
+    ]),
+    div({class: "foot-cols"}, [
+      column(t.footer_product, [
+        a({href: "/{lang}#features"}, t.nav_features),
+        a({href: "/{lang}#demo"}, t.nav_demo),
+        a({href: "/{lang}#how"}, t.nav_how),
+        a({href: "/{lang}#compare"}, t.nav_compare),
+        a({href: "/{lang}#faq"}, t.nav_faq),
+        out("{repo}/tree/master/template" t.link_template),
+        out("{repo}/releases" t.link_releases),
+      ]),
+      column(t.footer_resources, [
+        out(manual(lang) t.link_reference),
+        out(teaching(lang) t.link_teaching),
+        out(rythme_site t.link_playground),
+        out(facile_repo t.link_facile_docs),
+        out("{rythme_repo}/tree/master/examples" t.link_examples),
+        out("{repo}/blob/master/ROADMAP.md" t.link_roadmap),
+        out("{repo}/blob/master/CHANGELOG.md" t.link_changelog),
+      ]),
+      column(t.footer_ecosystem, [
+        out(rythme_repo t.link_rythme),
+        out(facile_repo t.link_facile),
+        out(ryforge_repo t.link_ryforge),
+        out(paquets_site t.link_packages),
+      ]),
+      column(t.footer_community, [
+        out(repo t.link_github),
+        out("{repo}/issues/new" t.link_issues),
+        out("{repo}/blob/master/CONTRIBUTING.md" t.link_contribute),
+        out("{repo}/blob/master/LICENSE" t.link_license),
+      ]),
+      column(t.footer_legal, [
+        a({href: "/{lang}/legal"}, t.link_legal),
+        a({href: "/{lang}/legal#privacy"}, t.link_privacy),
+        a({href: "/{lang}/legal#accessibility"}, t.link_accessibility),
+        a({href: "/sitemap.xml"}, t.link_sitemap),
+        a({href: "/health"}, [span({class: "live" "aria-hidden": "true"}, []), t.link_status]),
+      ]),
+    ]),
+  ]),
+  div({class: "foot-bottom wrap"}, [
+    languages(lang rest t),
+    p({class: "chips"}, [
+      span({class: "chip-s"}, [t.versions, ": " versions]),
+      span({class: "chip-s"}, t.no_cookies),
+    ]),
+    p({class: "made"}, [t.made_with, " ", span({class: "heart" "aria-hidden": "true"}, "♥"), " ", t.made_in]),
+    p({class: "rights"}, ["© 2026 ", t.rights]),
+  ]),
+])
+
+## The button that goes back to the top: it appears once the page scrolls.
+fn to_top(t) = a({href: "#top" class: "totop" "aria-label": t.back_top}, [art.arrow_up()])
+
+## A whole page of the site. `rest` is the path after the language, for the
+## language links; `status` the HTTP status; `body` the content of <main>.
+fn shell(lang rest status title description body)
+  t = i18n.lang_texts(lang)
+  page({
+    title: title
+    status: status
+    description: description
+    lang: lang
+    url: "/{lang}{rest}"
+    locale: i18n.locale_of(lang)
+    site_name: "Rythme Mobile"
+    image: "/static/og.png"
+    icon: "/icon.svg"
+    theme_color: "#070a1f"
+    css: ["/app.css"]
+    base_css: false
+    transitions: true
+    prefetch: :hover
+    alternates: {fr: "/fr{rest}" en: "/en{rest}" es: "/es{rest}" "x-default": "/fr{rest}"}
+    json_ld: {
+      "@context": "https://schema.org"
+      "@type": "SoftwareApplication"
+      name: "Rythme Mobile"
+      operatingSystem: "Android"
+      applicationCategory: "DeveloperApplication"
+      description: description
+      inLanguage: lang
+      license: "https://opensource.org/licenses/MIT"
+      offers: {"@type": "Offer" price: "0" priceCurrency: "EUR"}
+    }
+  }, fragment([
+    a({href: "#main" class: "skip"}, t.skip),
+    header_of(lang rest t),
+    main({id: "main"}, body),
+    footer_of(lang rest t),
+    to_top(t),
+  ]))
+end

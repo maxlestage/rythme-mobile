@@ -1,0 +1,86 @@
+# The site of Rythme Mobile, written in Rythme with Facile.
+#   facile dev site       http://localhost:3000, reloaded at each change
+#   facile check site     checks everything, without running it
+#   facile test site      runs the tests of tests/, in memory
+
+use i18n
+use styles
+use views/art
+use views/home
+use views/pages
+
+## The home page goes to the language the browser prefers.
+fn root(req) = redirect("/" + i18n.preferred(unwrap_or(req.header("accept-language") "")) 302)
+  |> with_header("vary" "accept-language")
+
+## A page in a language of the site, or the 404 page.
+fn in_language(req render)
+  lang = req.params.lang
+  if i18n.known?(lang) then render(lang) else pages.not_found("fr")
+end
+
+fn home_page(req) = in_language(req home.home)
+fn legal_page(req) = in_language(req pages.legal)
+
+## The style sheet, written in Rythme (styles.ry), kept a day by browsers.
+fn style_sheet(req) = styles.sheet
+  |> with_header("content-type" "text/css; charset=utf-8")
+  |> with_header("cache-control" "public, max-age=86400")
+
+## The icon of the site, the logo of the header as a file of its own.
+fn icon_file(req) = render(art.logo("file" 64))
+  |> replace("<svg " "<svg xmlns=\"http://www.w3.org/2000/svg\" ")
+  |> with_header("content-type" "image/svg+xml")
+  |> with_header("cache-control" "public, max-age=86400")
+
+fn robots(req) = "User-agent: *\nAllow: /\nSitemap: /sitemap.xml\n"
+  |> with_header("content-type" "text/plain; charset=utf-8")
+
+## Every page of every language, for search engines.
+fn sitemap(req)
+  paths = i18n.languages |> map(fn(lang) = ["/{lang}", "/{lang}/legal"]) |> flatten
+  urls = paths.map { |p| "<url><loc>{p}</loc></url>" } |> join("")
+  "<?xml version=\"1.0\" encoding=\"UTF-8\"?><urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">{urls}</urlset>"
+    |> with_header("content-type" "application/xml; charset=utf-8")
+end
+
+## The 404 page, in the language of the address when it starts with one.
+fn lost(req)
+  first_part = req.path |> split("/") |> filter(fn(s) = s != "") |> first |> unwrap_or("fr")
+  lang = if i18n.known?(first_part) then first_part else "fr"
+  pages.not_found(lang)
+end
+
+app("rythme-mobile-site")
+  |> settings({client_ip: :heroku})
+  |> on_get("/" root)
+  |> on_get("/app.css" style_sheet)
+  |> on_get("/icon.svg" icon_file)
+  |> on_get("/robots.txt" robots)
+  |> on_get("/sitemap.xml" sitemap)
+  |> on_get("/:lang" home_page)
+  |> on_get("/:lang/legal" legal_page)
+  |> assets("/static" "public")
+  |> pwa({
+    name: "Rythme Mobile"
+    short_name: "Rythme Mobile"
+    description: "Mobile apps in a single Rythme file."
+    theme_color: "#070a1f"
+    background_color: "#070a1f"
+    start_url: "/"
+    scope: "/"
+    id: "/"
+    display: "standalone"
+    orientation: "portrait"
+    categories: ["developer", "education", "productivity"]
+    icons: [
+      {src: "/static/icons/icon-192.png" sizes: "192x192" type: "image/png" purpose: "any"},
+      {src: "/static/icons/icon-512.png" sizes: "512x512" type: "image/png" purpose: "any"},
+      {src: "/static/icons/icon-maskable-512.png" sizes: "512x512" type: "image/png" purpose: "maskable"},
+      {src: "/icon.svg" sizes: "any" type: "image/svg+xml" purpose: "any"},
+    ]
+    precache: ["/fr", "/en", "/es", "/app.css"]
+  })
+  |> not_found(lost)
+  |> health()
+  |> middleware(mw.shield())

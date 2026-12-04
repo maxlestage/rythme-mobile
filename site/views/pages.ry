@@ -1,0 +1,40 @@
+# The other pages: the legal notice (with privacy and accessibility) and
+# the page of an address that leads nowhere.
+
+use art
+use layout
+use "../i18n.ry" as i18n
+
+## The anchors of the legal sections, in the order of `legal_sections`.
+anchors = ["publisher", "hosting", "privacy", "accessibility", "license"]
+
+fn legal(lang)
+  t = i18n.lang_texts(lang)
+  layout.shell(lang "/legal" 200 t.legal_title t.legal_intro [
+    section({class: "section legal"}, [
+      div({class: "wrap narrow"}, [
+        div({class: "legal-head reveal"}, [art.logo("legal" 56), h1(t.legal_title), p({class: "lead"}, t.legal_intro)]),
+        div({class: "legal-list"}, enumerate(t.legal_sections).map do |pair|
+          id = unwrap_or(get(anchors pair[0]) "section")
+          article({class: "legal-card reveal d{pair[0]}" id: id}, [h2(pair[1].title), p(pair[1].text)])
+        end),
+        p({class: "back"}, a({href: "/{lang}" class: "btn btn-ghost"}, ["← ", t.back_home])),
+      ]),
+    ]),
+  ])
+end
+
+## The page of a 404, in the language of the address when there is one.
+fn not_found(lang)
+  t = i18n.lang_texts(lang)
+  layout.shell(lang "" 404 t.not_found_title t.not_found_text [
+    section({class: "section lost"}, [
+      div({class: "wrap narrow lost-in"}, [
+        div({class: "lost-art" "aria-hidden": "true"}, [span({class: "four"}, "4"), art.logo("lost" 96), span({class: "four"}, "4")]),
+        h1(t.not_found_title),
+        p({class: "lead"}, t.not_found_text),
+        p(a({href: "/{lang}" class: "btn btn-primary shine"}, t.back_home)),
+      ]),
+    ]),
+  ])
+end

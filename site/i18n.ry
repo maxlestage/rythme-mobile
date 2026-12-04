@@ -1,0 +1,436 @@
+# Every text of the site, in French, English and Spanish.
+# `lang_texts(lang)` gives the record of one language; the views read its fields.
+
+## The languages of the site, in the order of the switcher.
+languages = ["fr", "en", "es"]
+
+## Is `lang` one of the languages of the site?
+fn known?(lang) = languages.contains(lang)
+
+## The language a browser prefers, from its Accept-Language header: the first
+## one the site has, French when none fits.
+fn preferred(header)
+  wanted = header
+    |> lower
+    |> split(",")
+    |> map(fn(part) = part |> split(";") |> first |> unwrap_or("") |> trim |> split("-") |> first |> unwrap_or(""))
+  wanted |> find(known?) |> unwrap_or("fr")
+end
+
+## The name of each language, written in that language.
+fn name_of("fr") = "Français"
+fn name_of("en") = "English"
+fn name_of("es") = "Español"
+fn name_of(_) = "Français"
+
+## The locale of a language, for Open Graph.
+fn locale_of("en") = "en_US"
+fn locale_of("es") = "es_ES"
+fn locale_of(_) = "fr_FR"
+
+fr = {
+  meta_title: "Rythme Mobile · des applis mobiles en un seul fichier Rythme"
+  meta_description: "Écrivez votre application mobile en Rythme, dans un seul fichier. L'outil est écrit en Rust : pas de Java, pas de Kotlin, pas de JavaScript. Construisez l'APK depuis votre téléphone."
+  skip: "Aller au contenu"
+  menu: "Menu"
+  nav_features: "Atouts"
+  nav_code: "Le code"
+  nav_demo: "Démo"
+  nav_how: "Comment"
+  nav_compare: "Comparer"
+  nav_faq: "FAQ"
+  nav_start: "Commencer"
+  hero_badge: "Nouveau · Rythme 1.2 et Rust 1.100"
+  hero_title_1: "Des applis mobiles"
+  hero_title_2: "en un seul fichier."
+  hero_sub: "Écrivez votre application en Rythme, poussez-la sur GitHub depuis votre téléphone et recevez un APK Android. L'outil est écrit en Rust, votre appli en Rythme : rien d'autre."
+  hero_cta: "Commencer"
+  hero_demo: "Voir la démo"
+  hero_note: "Pas de Java · pas de Kotlin · pas de JavaScript"
+  phone_title: "Tempo"
+  phone_bpm: "BPM"
+  phone_toast: "APK prêt ✓"
+  ticker: ["Un seul fichier", "Purement fonctionnel", "Sûr comme Rust", "Dessiné pixel par pixel", "Depuis un téléphone", "Sans null", "Sans exceptions", "Construit par GitHub", "Pensé mobile d'abord"]
+  features_kicker: "Pourquoi Rythme Mobile"
+  features_title: "Plus simple qu'une pile JavaScript, aussi sûr que Rust."
+  features: [
+    {icon: "file" title: "Un seul fichier" text: "app.ry contient tout : l'état de départ, ce que fait chaque message, et l'écran. Pas de dossier android/, pas de package.json, pas de configuration cachée."},
+    {icon: "same" title: "Le même programme partout" text: "Les fonctions app et play de Rythme ouvrent une fenêtre sur ordinateur et l'écran entier sur Android. Testez sur l'un, livrez sur l'autre, sans changer une ligne."},
+    {icon: "rust" title: "Rust sous le capot" text: "L'outil rymo et le moteur Android sont écrits en Rust, avec la NativeActivity d'Android : aucune ligne de Java, de Kotlin ou de JavaScript."},
+    {icon: "phone" title: "Tout depuis un téléphone" text: "Modifiez app.ry dans GitHub, poussez : le workflow vérifie, teste, construit l'APK et le publie dans les Releases. Téléchargez, installez, c'est tout."},
+    {icon: "shield" title: "Vérifié avant de tourner" text: "Pas de null, pas d'exceptions, des valeurs qui ne changent jamais. rythme check trouve les noms inconnus et les cas oubliés avant même la construction."},
+    {icon: "brush" title: "2D, pixel par pixel" text: "Rectangles, cercles, polygones, textes et widgets : Rythme dessine chaque pixel lui-même. Idéal pour les jeux, les outils et les applis simples."},
+  ]
+  code_kicker: "Le code"
+  code_title: "Voici toute l'application."
+  code_text: "Un état, une fonction qui le fait avancer, une fonction qui le montre. C'est le modèle d'Elm, avec la syntaxe la plus simple que nous connaissions."
+  code_caption: "app.ry · %n lignes · rien d'autre"
+  code_points: ["Les valeurs ne changent jamais : chaque message donne un nouvel état.", "Un oubli dans le match ? rythme check vous le dit, avec la correction.", "Les mêmes widgets que les applications de bureau de Rythme."]
+  demo_kicker: "Démo en direct"
+  demo_title: "Touchez, c'est du vrai Rythme."
+  demo_text: "Ce téléphone est un îlot de Facile : son code est écrit en Rythme et tourne dans votre navigateur, en WebAssembly. Changez le tempo, lancez la mesure."
+  demo_faster: "Plus vite"
+  demo_slower: "Moins vite"
+  demo_play: "Lecture"
+  demo_pause: "Pause"
+  demo_beats: "temps joués"
+  how_kicker: "Comment ça marche"
+  how_title: "Trois étapes, zéro ordinateur."
+  steps: [
+    {title: "Créez" text: "Avec rymo new mon_appli, ou en copiant le modèle depuis GitHub sur votre téléphone." code: "rymo new mon_appli"},
+    {title: "Écrivez" text: "Modifiez app.ry. rymo check vérifie tout, rymo run l'ouvre dans une fenêtre sur ordinateur." code: "rymo check"},
+    {title: "Poussez" text: "Le workflow construit l'APK pour arm64, le processeur de tous les téléphones récents, puis le publie dans les Releases du dépôt." code: "git push"},
+  ]
+  compare_kicker: "Comparer"
+  compare_title: "Moins de tout, sauf de plaisir."
+  compare_ours: "Rythme Mobile"
+  compare_theirs: "Pile classique (JS + natif)"
+  compare_rows: [
+    {label: "Langages à apprendre" ours: "1" theirs: "3 ou plus" ours_pct: 15 theirs_pct: 75},
+    {label: "Fichiers pour un compteur" ours: "1" theirs: "des dizaines" ours_pct: 8 theirs_pct: 95},
+    {label: "Outils à installer sur un téléphone" ours: "0" theirs: "un ordinateur" ours_pct: 4 theirs_pct: 100},
+    {label: "Valeurs null possibles" ours: "aucune" theirs: "partout" ours_pct: 3 theirs_pct: 85},
+  ]
+  stats: [
+    {n: 1 suffix: "" label: "fichier par application"},
+    {n: 0 suffix: "" label: "ligne de Java ou de Kotlin"},
+    {n: 15 suffix: "" label: "mots-clés dans Rythme"},
+    {n: 100 suffix: "%" label: "Rust et Rythme"},
+  ]
+  faq_kicker: "Questions"
+  faq_title: "Ce que l'on nous demande."
+  faq: [
+    {q: "Faut-il un ordinateur ?" a: "Non. GitHub Actions vérifie, teste et construit l'APK à chaque push ; tout se fait depuis l'appli GitHub ou le navigateur de votre téléphone. Un ordinateur sert seulement à voir l'appli dans une fenêtre avec rymo run."},
+    {q: "Et l'iPhone ?" a: "Le moteur est prêt pour iOS, mais Apple exige un Mac et un compte de développeur pour signer une application. C'est sur la feuille de route ; en attendant, le site s'installe sur iPhone comme une application (PWA)."},
+    {q: "Quel lien avec Expo ?" a: "Rythme Mobile reprend l'idée d'Expo, une appli mobile sans se battre avec les outils natifs, et la simplifie : un seul langage, un seul fichier, et un outil entièrement écrit en Rust au lieu de JavaScript, Kotlin et Swift."},
+    {q: "Quelles applications puis-je faire ?" a: "Des applications à widgets (textes, boutons, champs, cases à cocher, listes, lignes et colonnes) avec app, et des jeux ou animations en 2D avec play : formes, textes, toucher et minuterie."},
+    {q: "Est-ce que c'est gratuit ?" a: "Oui. Rythme, Facile et Rythme Mobile sont sous licence MIT. GitHub Actions est gratuit pour les dépôts publics."},
+    {q: "Ce site utilise-t-il des cookies ?" a: "Non. Pas de cookies, pas de pisteurs, pas de publicité. Il est écrit en Rythme avec Facile et fonctionne même hors ligne une fois installé."},
+  ]
+  final_title: "Votre prochaine appli tient dans un fichier."
+  final_text: "Ouvrez le modèle sur GitHub, modifiez app.ry, poussez. L'APK vous attend dans quelques minutes."
+  final_cta: "Ouvrir sur GitHub"
+  footer_tagline: "Des applis mobiles en un seul fichier Rythme."
+  footer_about: "Rythme Mobile fait tourner les programmes app et play de Rythme sur Android. L'outil est écrit en Rust, ce site en Rythme avec Facile."
+  footer_product: "Produit"
+  footer_resources: "Ressources"
+  footer_ecosystem: "Écosystème"
+  footer_community: "Communauté"
+  footer_legal: "Informations"
+  link_template: "Modèle d'application"
+  link_releases: "Téléchargements"
+  link_roadmap: "Feuille de route"
+  link_changelog: "Nouveautés"
+  link_reference: "Manuel de Rythme"
+  link_teaching: "Guide pour enseigner"
+  link_playground: "Essayer Rythme en ligne"
+  link_facile_docs: "Documentation de Facile"
+  link_examples: "Exemples"
+  link_rythme: "Rythme, le langage"
+  link_facile: "Facile, le framework web"
+  link_ryforge: "RYFORGE, le déploiement"
+  link_packages: "Paquets, le registre"
+  link_github: "Code source"
+  link_issues: "Signaler un problème"
+  link_contribute: "Contribuer"
+  link_license: "Licence MIT"
+  link_legal: "Mentions légales"
+  link_privacy: "Confidentialité"
+  link_accessibility: "Accessibilité"
+  link_sitemap: "Plan du site"
+  link_status: "État du service"
+  install_title: "Installez ce site"
+  install_text: "Menu du navigateur, puis « Ajouter à l'écran d'accueil ». Il fonctionne ensuite hors ligne."
+  lang_label: "Langue"
+  made_with: "Fait avec"
+  made_in: "en Rythme et Facile"
+  no_cookies: "Sans cookies · sans pisteurs"
+  back_top: "Haut de page"
+  rights: "Contributeurs de Rythme Mobile. Code sous licence MIT."
+  versions: "Versions"
+  legal_title: "Mentions légales et confidentialité"
+  legal_intro: "Ce site présente Rythme Mobile, un projet libre. Voici ce qu'il faut savoir."
+  legal_sections: [
+    {title: "Éditeur" text: "Le site est publié par les contributeurs du projet Rythme Mobile, à partir du dépôt public github.com/maxlestage/rythme-mobile."},
+    {title: "Hébergement" text: "Le site est servi par Facile, le framework web de Rythme, sur la plateforme qui le déploie (Heroku par défaut)."},
+    {title: "Confidentialité" text: "Aucun cookie, aucun pisteur, aucune publicité, aucune donnée personnelle collectée. Le service worker garde seulement une copie des pages sur votre appareil pour le mode hors ligne."},
+    {title: "Accessibilité" text: "Le site suit les règles WCAG 2.2 : contrastes suffisants, navigation au clavier, lien d'évitement, textes alternatifs, et animations coupées quand votre système demande moins de mouvement."},
+    {title: "Licence" text: "Le code de Rythme Mobile et de ce site est sous licence MIT. Les textes peuvent être repris en citant la source."},
+  ]
+  back_home: "Retour à l'accueil"
+  not_found_title: "Cette page a perdu le rythme."
+  not_found_text: "L'adresse ne mène nulle part. Revenez à l'accueil pour retrouver la mesure."
+}
+
+en = {
+  meta_title: "Rythme Mobile · mobile apps in a single Rythme file"
+  meta_description: "Write your mobile app in Rythme, in a single file. The tool is written in Rust: no Java, no Kotlin, no JavaScript. Build the APK from your phone."
+  skip: "Skip to content"
+  menu: "Menu"
+  nav_features: "Features"
+  nav_code: "The code"
+  nav_demo: "Demo"
+  nav_how: "How"
+  nav_compare: "Compare"
+  nav_faq: "FAQ"
+  nav_start: "Get started"
+  hero_badge: "New · Rythme 1.2 and Rust 1.100"
+  hero_title_1: "Mobile apps"
+  hero_title_2: "in a single file."
+  hero_sub: "Write your app in Rythme, push it to GitHub from your phone and get an Android APK back. The tool is written in Rust, your app in Rythme: nothing else."
+  hero_cta: "Get started"
+  hero_demo: "See the demo"
+  hero_note: "No Java · no Kotlin · no JavaScript"
+  phone_title: "Tempo"
+  phone_bpm: "BPM"
+  phone_toast: "APK ready ✓"
+  ticker: ["A single file", "Purely functional", "Safe like Rust", "Drawn pixel by pixel", "From a phone", "No null", "No exceptions", "Built by GitHub", "Mobile first"]
+  features_kicker: "Why Rythme Mobile"
+  features_title: "Simpler than a JavaScript stack, as safe as Rust."
+  features: [
+    {icon: "file" title: "A single file" text: "app.ry holds everything: the first state, what each message does, and the screen. No android/ folder, no package.json, no hidden configuration."},
+    {icon: "same" title: "The same program everywhere" text: "Rythme's app and play open a window on a computer and the whole screen on Android. Test on one, ship on the other, without changing a line."},
+    {icon: "rust" title: "Rust under the hood" text: "The rymo tool and the Android engine are written in Rust, on Android's NativeActivity: not a line of Java, Kotlin or JavaScript."},
+    {icon: "phone" title: "All from a phone" text: "Edit app.ry on GitHub, push: the workflow checks, tests, builds the APK and publishes it in the Releases. Download, install, done."},
+    {icon: "shield" title: "Checked before it runs" text: "No null, no exceptions, values that never change. rythme check finds unknown names and forgotten cases before the build even starts."},
+    {icon: "brush" title: "2D, pixel by pixel" text: "Rectangles, circles, polygons, texts and widgets: Rythme draws every pixel itself. Perfect for games, tools and simple apps."},
+  ]
+  code_kicker: "The code"
+  code_title: "This is the whole app."
+  code_text: "A state, a function that moves it forward, a function that shows it. It is the Elm model, with the simplest syntax we know."
+  code_caption: "app.ry · %n lines · nothing else"
+  code_points: ["Values never change: each message gives a new state.", "Forgot a case in the match? rythme check tells you, with the fix.", "The same widgets as Rythme's desktop applications."]
+  demo_kicker: "Live demo"
+  demo_title: "Tap it, it is real Rythme."
+  demo_text: "This phone is a Facile island: its code is written in Rythme and runs in your browser, in WebAssembly. Change the tempo, start the beat."
+  demo_faster: "Faster"
+  demo_slower: "Slower"
+  demo_play: "Play"
+  demo_pause: "Pause"
+  demo_beats: "beats played"
+  how_kicker: "How it works"
+  how_title: "Three steps, zero computers."
+  steps: [
+    {title: "Create" text: "With rymo new my_app, or by copying the template on GitHub from your phone." code: "rymo new my_app"},
+    {title: "Write" text: "Edit app.ry. rymo check checks everything, rymo run opens it in a window on a computer." code: "rymo check"},
+    {title: "Push" text: "The workflow builds the APK for arm64, the processor of every recent phone, then publishes it in the Releases of the repository." code: "git push"},
+  ]
+  compare_kicker: "Compare"
+  compare_title: "Less of everything, except fun."
+  compare_ours: "Rythme Mobile"
+  compare_theirs: "Classic stack (JS + native)"
+  compare_rows: [
+    {label: "Languages to learn" ours: "1" theirs: "3 or more" ours_pct: 15 theirs_pct: 75},
+    {label: "Files for a counter" ours: "1" theirs: "dozens" ours_pct: 8 theirs_pct: 95},
+    {label: "Tools to install on a phone" ours: "0" theirs: "a computer" ours_pct: 4 theirs_pct: 100},
+    {label: "Possible null values" ours: "none" theirs: "everywhere" ours_pct: 3 theirs_pct: 85},
+  ]
+  stats: [
+    {n: 1 suffix: "" label: "file per application"},
+    {n: 0 suffix: "" label: "lines of Java or Kotlin"},
+    {n: 15 suffix: "" label: "keywords in Rythme"},
+    {n: 100 suffix: "%" label: "Rust and Rythme"},
+  ]
+  faq_kicker: "Questions"
+  faq_title: "What people ask us."
+  faq: [
+    {q: "Do I need a computer?" a: "No. GitHub Actions checks, tests and builds the APK at each push; everything happens in the GitHub app or your phone's browser. A computer is only needed to see the app in a window with rymo run."},
+    {q: "What about the iPhone?" a: "The engine is ready for iOS, but Apple requires a Mac and a developer account to sign an app. It is on the roadmap; meanwhile this site installs on an iPhone as an app (PWA)."},
+    {q: "How does it relate to Expo?" a: "Rythme Mobile takes Expo's idea, a mobile app without fighting the native tools, and makes it simpler: one language, one file, and a tool written entirely in Rust instead of JavaScript, Kotlin and Swift."},
+    {q: "What apps can I make?" a: "Widget apps (texts, buttons, fields, checkboxes, lists, rows and columns) with app, and 2D games or animations with play: shapes, texts, touch and timers."},
+    {q: "Is it free?" a: "Yes. Rythme, Facile and Rythme Mobile are under the MIT license. GitHub Actions is free for public repositories."},
+    {q: "Does this site use cookies?" a: "No. No cookies, no trackers, no ads. It is written in Rythme with Facile and even works offline once installed."},
+  ]
+  final_title: "Your next app fits in one file."
+  final_text: "Open the template on GitHub, edit app.ry, push. The APK is waiting for you a few minutes later."
+  final_cta: "Open on GitHub"
+  footer_tagline: "Mobile apps in a single Rythme file."
+  footer_about: "Rythme Mobile runs Rythme's app and play programs on Android. The tool is written in Rust, this site in Rythme with Facile."
+  footer_product: "Product"
+  footer_resources: "Resources"
+  footer_ecosystem: "Ecosystem"
+  footer_community: "Community"
+  footer_legal: "Information"
+  link_template: "App template"
+  link_releases: "Downloads"
+  link_roadmap: "Roadmap"
+  link_changelog: "What's new"
+  link_reference: "Rythme manual"
+  link_teaching: "Teaching guide"
+  link_playground: "Try Rythme online"
+  link_facile_docs: "Facile documentation"
+  link_examples: "Examples"
+  link_rythme: "Rythme, the language"
+  link_facile: "Facile, the web framework"
+  link_ryforge: "RYFORGE, deployment"
+  link_packages: "Paquets, the registry"
+  link_github: "Source code"
+  link_issues: "Report a problem"
+  link_contribute: "Contribute"
+  link_license: "MIT license"
+  link_legal: "Legal notice"
+  link_privacy: "Privacy"
+  link_accessibility: "Accessibility"
+  link_sitemap: "Sitemap"
+  link_status: "Service status"
+  install_title: "Install this site"
+  install_text: "Browser menu, then “Add to Home screen”. It then works offline."
+  lang_label: "Language"
+  made_with: "Made with"
+  made_in: "in Rythme and Facile"
+  no_cookies: "No cookies · no trackers"
+  back_top: "Back to top"
+  rights: "Rythme Mobile contributors. Code under the MIT license."
+  versions: "Versions"
+  legal_title: "Legal notice and privacy"
+  legal_intro: "This site presents Rythme Mobile, a free project. Here is what you should know."
+  legal_sections: [
+    {title: "Publisher" text: "The site is published by the contributors of the Rythme Mobile project, from the public repository github.com/maxlestage/rythme-mobile."},
+    {title: "Hosting" text: "The site is served by Facile, Rythme's web framework, on the platform that deploys it (Heroku by default)."},
+    {title: "Privacy" text: "No cookies, no trackers, no ads, no personal data collected. The service worker only keeps a copy of the pages on your device for offline use."},
+    {title: "Accessibility" text: "The site follows WCAG 2.2: enough contrast, keyboard navigation, a skip link, text alternatives, and animations turned off when your system asks for less motion."},
+    {title: "License" text: "The code of Rythme Mobile and of this site is under the MIT license. The texts may be reused with a mention of the source."},
+  ]
+  back_home: "Back to the home page"
+  not_found_title: "This page lost the beat."
+  not_found_text: "The address leads nowhere. Go back to the home page to find the rhythm again."
+}
+
+es = {
+  meta_title: "Rythme Mobile · apps móviles en un solo archivo Rythme"
+  meta_description: "Escribe tu app móvil en Rythme, en un solo archivo. La herramienta está escrita en Rust: sin Java, sin Kotlin, sin JavaScript. Construye el APK desde tu teléfono."
+  skip: "Ir al contenido"
+  menu: "Menú"
+  nav_features: "Ventajas"
+  nav_code: "El código"
+  nav_demo: "Demo"
+  nav_how: "Cómo"
+  nav_compare: "Comparar"
+  nav_faq: "FAQ"
+  nav_start: "Empezar"
+  hero_badge: "Nuevo · Rythme 1.2 y Rust 1.100"
+  hero_title_1: "Apps móviles"
+  hero_title_2: "en un solo archivo."
+  hero_sub: "Escribe tu app en Rythme, súbela a GitHub desde tu teléfono y recibe un APK de Android. La herramienta está escrita en Rust, tu app en Rythme: nada más."
+  hero_cta: "Empezar"
+  hero_demo: "Ver la demo"
+  hero_note: "Sin Java · sin Kotlin · sin JavaScript"
+  phone_title: "Tempo"
+  phone_bpm: "BPM"
+  phone_toast: "APK listo ✓"
+  ticker: ["Un solo archivo", "Puramente funcional", "Seguro como Rust", "Dibujado píxel a píxel", "Desde un teléfono", "Sin null", "Sin excepciones", "Construido por GitHub", "Pensado para móvil"]
+  features_kicker: "Por qué Rythme Mobile"
+  features_title: "Más simple que una pila JavaScript, tan seguro como Rust."
+  features: [
+    {icon: "file" title: "Un solo archivo" text: "app.ry lo contiene todo: el estado inicial, lo que hace cada mensaje y la pantalla. Sin carpeta android/, sin package.json, sin configuración oculta."},
+    {icon: "same" title: "El mismo programa en todas partes" text: "app y play de Rythme abren una ventana en el ordenador y toda la pantalla en Android. Prueba en uno, publica en el otro, sin cambiar una línea."},
+    {icon: "rust" title: "Rust por dentro" text: "La herramienta rymo y el motor de Android están escritos en Rust, sobre la NativeActivity de Android: ni una línea de Java, Kotlin o JavaScript."},
+    {icon: "phone" title: "Todo desde un teléfono" text: "Edita app.ry en GitHub y sube: el workflow comprueba, prueba, construye el APK y lo publica en las Releases. Descarga, instala y listo."},
+    {icon: "shield" title: "Comprobado antes de ejecutarse" text: "Sin null, sin excepciones, valores que nunca cambian. rythme check encuentra nombres desconocidos y casos olvidados antes de construir."},
+    {icon: "brush" title: "2D, píxel a píxel" text: "Rectángulos, círculos, polígonos, textos y widgets: Rythme dibuja cada píxel. Ideal para juegos, herramientas y apps sencillas."},
+  ]
+  code_kicker: "El código"
+  code_title: "Esta es toda la app."
+  code_text: "Un estado, una función que lo hace avanzar y una función que lo muestra. Es el modelo de Elm, con la sintaxis más simple que conocemos."
+  code_caption: "app.ry · %n líneas · nada más"
+  code_points: ["Los valores nunca cambian: cada mensaje da un estado nuevo.", "¿Olvidaste un caso del match? rythme check te lo dice, con la corrección.", "Los mismos widgets que las aplicaciones de escritorio de Rythme."]
+  demo_kicker: "Demo en vivo"
+  demo_title: "Tócalo, es Rythme de verdad."
+  demo_text: "Este teléfono es una isla de Facile: su código está escrito en Rythme y se ejecuta en tu navegador, en WebAssembly. Cambia el tempo y arranca el compás."
+  demo_faster: "Más rápido"
+  demo_slower: "Más lento"
+  demo_play: "Reproducir"
+  demo_pause: "Pausa"
+  demo_beats: "tiempos tocados"
+  how_kicker: "Cómo funciona"
+  how_title: "Tres pasos, cero ordenadores."
+  steps: [
+    {title: "Crea" text: "Con rymo new mi_app, o copiando la plantilla en GitHub desde tu teléfono." code: "rymo new mi_app"},
+    {title: "Escribe" text: "Edita app.ry. rymo check lo comprueba todo, rymo run lo abre en una ventana en el ordenador." code: "rymo check"},
+    {title: "Sube" text: "El workflow construye el APK para arm64, el procesador de todos los teléfonos recientes, y lo publica en las Releases del repositorio." code: "git push"},
+  ]
+  compare_kicker: "Comparar"
+  compare_title: "Menos de todo, salvo diversión."
+  compare_ours: "Rythme Mobile"
+  compare_theirs: "Pila clásica (JS + nativo)"
+  compare_rows: [
+    {label: "Lenguajes que aprender" ours: "1" theirs: "3 o más" ours_pct: 15 theirs_pct: 75},
+    {label: "Archivos para un contador" ours: "1" theirs: "docenas" ours_pct: 8 theirs_pct: 95},
+    {label: "Herramientas que instalar en un teléfono" ours: "0" theirs: "un ordenador" ours_pct: 4 theirs_pct: 100},
+    {label: "Valores null posibles" ours: "ninguno" theirs: "en todas partes" ours_pct: 3 theirs_pct: 85},
+  ]
+  stats: [
+    {n: 1 suffix: "" label: "archivo por aplicación"},
+    {n: 0 suffix: "" label: "líneas de Java o Kotlin"},
+    {n: 15 suffix: "" label: "palabras clave en Rythme"},
+    {n: 100 suffix: "%" label: "Rust y Rythme"},
+  ]
+  faq_kicker: "Preguntas"
+  faq_title: "Lo que nos preguntan."
+  faq: [
+    {q: "¿Necesito un ordenador?" a: "No. GitHub Actions comprueba, prueba y construye el APK en cada push; todo se hace desde la app de GitHub o el navegador de tu teléfono. Un ordenador solo sirve para ver la app en una ventana con rymo run."},
+    {q: "¿Y el iPhone?" a: "El motor está listo para iOS, pero Apple exige un Mac y una cuenta de desarrollador para firmar una app. Está en la hoja de ruta; mientras tanto, este sitio se instala en el iPhone como una app (PWA)."},
+    {q: "¿Qué relación tiene con Expo?" a: "Rythme Mobile toma la idea de Expo, una app móvil sin pelearse con las herramientas nativas, y la simplifica: un lenguaje, un archivo y una herramienta escrita por completo en Rust en lugar de JavaScript, Kotlin y Swift."},
+    {q: "¿Qué apps puedo hacer?" a: "Apps con widgets (textos, botones, campos, casillas, listas, filas y columnas) con app, y juegos o animaciones 2D con play: formas, textos, toques y temporizadores."},
+    {q: "¿Es gratis?" a: "Sí. Rythme, Facile y Rythme Mobile tienen licencia MIT. GitHub Actions es gratis para repositorios públicos."},
+    {q: "¿Este sitio usa cookies?" a: "No. Sin cookies, sin rastreadores, sin publicidad. Está escrito en Rythme con Facile y funciona incluso sin conexión una vez instalado."},
+  ]
+  final_title: "Tu próxima app cabe en un archivo."
+  final_text: "Abre la plantilla en GitHub, edita app.ry y sube. El APK te espera unos minutos después."
+  final_cta: "Abrir en GitHub"
+  footer_tagline: "Apps móviles en un solo archivo Rythme."
+  footer_about: "Rythme Mobile ejecuta los programas app y play de Rythme en Android. La herramienta está escrita en Rust, este sitio en Rythme con Facile."
+  footer_product: "Producto"
+  footer_resources: "Recursos"
+  footer_ecosystem: "Ecosistema"
+  footer_community: "Comunidad"
+  footer_legal: "Información"
+  link_template: "Plantilla de app"
+  link_releases: "Descargas"
+  link_roadmap: "Hoja de ruta"
+  link_changelog: "Novedades"
+  link_reference: "Manual de Rythme"
+  link_teaching: "Guía para enseñar"
+  link_playground: "Probar Rythme en línea"
+  link_facile_docs: "Documentación de Facile"
+  link_examples: "Ejemplos"
+  link_rythme: "Rythme, el lenguaje"
+  link_facile: "Facile, el framework web"
+  link_ryforge: "RYFORGE, el despliegue"
+  link_packages: "Paquets, el registro"
+  link_github: "Código fuente"
+  link_issues: "Informar de un problema"
+  link_contribute: "Contribuir"
+  link_license: "Licencia MIT"
+  link_legal: "Aviso legal"
+  link_privacy: "Privacidad"
+  link_accessibility: "Accesibilidad"
+  link_sitemap: "Mapa del sitio"
+  link_status: "Estado del servicio"
+  install_title: "Instala este sitio"
+  install_text: "Menú del navegador y luego «Añadir a la pantalla de inicio». Después funciona sin conexión."
+  lang_label: "Idioma"
+  made_with: "Hecho con"
+  made_in: "en Rythme y Facile"
+  no_cookies: "Sin cookies · sin rastreadores"
+  back_top: "Volver arriba"
+  rights: "Colaboradores de Rythme Mobile. Código con licencia MIT."
+  versions: "Versiones"
+  legal_title: "Aviso legal y privacidad"
+  legal_intro: "Este sitio presenta Rythme Mobile, un proyecto libre. Esto es lo que debes saber."
+  legal_sections: [
+    {title: "Editor" text: "El sitio lo publican los colaboradores del proyecto Rythme Mobile, desde el repositorio público github.com/maxlestage/rythme-mobile."},
+    {title: "Alojamiento" text: "El sitio lo sirve Facile, el framework web de Rythme, en la plataforma que lo despliega (Heroku por defecto)."},
+    {title: "Privacidad" text: "Sin cookies, sin rastreadores, sin publicidad, sin datos personales recogidos. El service worker solo guarda una copia de las páginas en tu dispositivo para usarlas sin conexión."},
+    {title: "Accesibilidad" text: "El sitio sigue las WCAG 2.2: contraste suficiente, navegación con teclado, enlace para saltar, textos alternativos y animaciones desactivadas cuando tu sistema pide menos movimiento."},
+    {title: "Licencia" text: "El código de Rythme Mobile y de este sitio tiene licencia MIT. Los textos pueden reutilizarse citando la fuente."},
+  ]
+  back_home: "Volver al inicio"
+  not_found_title: "Esta página perdió el ritmo."
+  not_found_text: "La dirección no lleva a ninguna parte. Vuelve al inicio para recuperar el compás."
+}
+
+## The texts of a language (French for an unknown one).
+fn lang_texts("en") = en
+fn lang_texts("es") = es
+fn lang_texts(_) = fr

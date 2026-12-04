@@ -1,0 +1,9 @@
+{
+  "name": "Rythme Mobile",
+  "description": "The presentation site of Rythme Mobile, written in Rythme with Facile.",
+  "repository": "https://github.com/maxlestage/rythme-mobile",
+  "stack": "container",
+  "env": {
+    "FACILE_ENV": { "value": "production" }
+  }
+}

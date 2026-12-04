@@ -1,0 +1,42 @@
+# The live demo: a metronome in a phone. Computed on the server, then alive
+# in the browser (WebAssembly). The texts come in the props, in the
+# language of the page.
+
+## The first state: 120 beats a minute, stopped.
+fn init(props) = {bpm: 120 playing: false beat: 0 played: 0 run: 0 labels: props}
+
+## The time between two beats, in milliseconds.
+fn interval(bpm) = 60000 // bpm
+
+## Each message gives the next state. A run number tells the ticks of the
+## current run apart from those of a run that was stopped.
+fn update(s message) = match message
+  :faster -> {..s bpm: constrain(s.bpm + 10 60 200)}
+  :slower -> {..s bpm: constrain(s.bpm - 10 60 200)}
+  :toggle -> if s.playing
+    then {..s playing: false run: s.run + 1}
+    else with_effects({..s playing: true run: s.run + 1}, [after(interval(s.bpm) {tick: s.run + 1})])
+  {tick: run} -> if s.playing and run == s.run
+    then with_effects({..s beat: (s.beat + 1) % 4 played: s.played + 1}, [after(interval(s.bpm) {tick: run})])
+    else s
+  _ -> s
+end
+
+## The screen of the phone.
+fn view(s)
+  state = if s.playing then "on" else "off"
+  div({class: "app-screen {state} bpm-{s.bpm}"}, [
+    p({class: "app-name"}, "Tempo"),
+    div({class: "app-bpm" "aria-live": "polite"}, [strong(text(s.bpm)), span(" BPM")]),
+    div({class: "app-bars" "aria-hidden": "true"}, (0..6).map { |i| span({class: "abar d{i}"}, []) }),
+    div({class: "app-beats" "aria-hidden": "true"}, (0..3).map { |i| span({class: if i == s.beat and s.playing then "abeat lit" else "abeat"}, []) }),
+    div({class: "app-buttons"}, [
+      button({on_click: :slower class: "abtn" "aria-label": s.labels.slower}, "−"),
+      button({on_click: :toggle class: "abtn main" "aria-pressed": text(s.playing)}, if s.playing then s.labels.pause else s.labels.play),
+      button({on_click: :faster class: "abtn" "aria-label": s.labels.faster}, "+"),
+    ]),
+    p({class: "app-played"}, "{s.played} {s.labels.beats}"),
+  ])
+end
+
+component = {name: "tempo" init update view}

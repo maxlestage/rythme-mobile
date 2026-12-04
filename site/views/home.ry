@@ -1,0 +1,186 @@
+# The home page: the hero, then each section, in the order of the menu.
+
+use art
+use layout
+use sample
+use "../i18n.ry" as i18n
+use "../client/tempo.ry" as tempo
+
+## The words of a title, each in its own span so that they rise one after
+## the other; `from` is the delay class of the first one. Spaces stay real
+## spaces, for screen readers and copy and paste.
+fn title_words(title from) = split(title " ")
+  |> enumerate
+  |> map(fn(pair) = [span({class: "w d{from + pair[0]}"}, pair[1]), " "])
+  |> flatten
+
+## The kicker and the title of a section.
+fn head(kicker title id) = div({class: "head reveal"}, [
+  p({class: "kicker"}, kicker),
+  h2({id: id}, title),
+])
+
+fn hero(lang t) = section({class: "hero" "aria-labelledby": "hero-title"}, [
+  div({class: "blobs" "aria-hidden": "true"}, (0..3).map { |i| span({class: "blob b{i}"}, []) }),
+  div({class: "stars" "aria-hidden": "true"}, (0..13).map { |i| span({class: "star s{i}"}, []) }),
+  div({class: "grid-lines" "aria-hidden": "true"}, []),
+  div({class: "hero-in wrap"}, [
+    div({class: "hero-text"}, [
+      p({class: "badge"}, [span({class: "pulse" "aria-hidden": "true"}, []), t.hero_badge]),
+      h1({id: "hero-title"}, [
+        span({class: "l1"}, title_words(t.hero_title_1 0)),
+        span({class: "l2"}, title_words(t.hero_title_2 3)),
+      ]),
+      p({class: "lead"}, t.hero_sub),
+      div({class: "ctas"}, [
+        a({href: "/{lang}#start" class: "btn btn-primary shine"}, [t.hero_cta, span({class: "arrow" "aria-hidden": "true"}, " →")]),
+        a({href: "/{lang}#demo" class: "btn btn-ghost"}, [span({class: "play-ico" "aria-hidden": "true"}, "▶"), t.hero_demo]),
+      ]),
+      p({class: "note"}, t.hero_note),
+      art.equalizer(),
+    ]),
+    div({class: "phone-wrap"}, [
+      span({class: "ring r1" "aria-hidden": "true"}, []),
+      span({class: "ring r2" "aria-hidden": "true"}, []),
+      span({class: "ring r3" "aria-hidden": "true"}, []),
+      art.phone(t),
+      span({class: "chip c0" "aria-hidden": "true"}, "app.ry"),
+      span({class: "chip c1" "aria-hidden": "true"}, "Rust"),
+      span({class: "chip c2" "aria-hidden": "true"}, ".apk"),
+      span({class: "chip c3" "aria-hidden": "true"}, "♪ 120"),
+    ]),
+  ]),
+  div({class: "scroll-hint" "aria-hidden": "true"}, [span({}, [])]),
+])
+
+## The words of the hero, in a band that never stops.
+fn ticker(t) = div({class: "ticker" "aria-hidden": "true"}, [
+  div({class: "track"}, (t.ticker + t.ticker).map { |w| span({class: "tick"}, [span({class: "sep"}, "✦"), w]) }),
+])
+
+fn features(t) = section({class: "section features" id: "features" "aria-labelledby": "features-title"}, [
+  div({class: "wrap"}, [
+    head(t.features_kicker t.features_title "features-title"),
+    div({class: "cards"}, enumerate(t.features).map { |pair|
+      article({class: "card reveal d{pair[0]} tone{pair[0] % 3}"}, [
+        div({class: "card-icon"}, [art.icon(pair[1].icon)]),
+        h3(pair[1].title),
+        p(pair[1].text),
+        span({class: "card-glow" "aria-hidden": "true"}, []),
+      ])
+    }),
+  ]),
+])
+
+fn code_section(t) = section({class: "section code" id: "code" "aria-labelledby": "code-title"}, [
+  div({class: "wrap split"}, [
+    div({class: "code-text"}, [
+      head(t.code_kicker t.code_title "code-title"),
+      p({class: "reveal"}, t.code_text),
+      ul({class: "points"}, enumerate(t.code_points).map { |pair| li({class: "reveal d{pair[0]}"}, [art.check(), span(pair[1])]) }),
+    ]),
+    figure({class: "window reveal"}, [
+      div({class: "wbar"}, [
+        span({class: "wdots" "aria-hidden": "true"}, [span({}, []), span({}, []), span({}, [])]),
+        span({class: "wname"}, "app.ry"),
+        span({class: "wlang"}, "Rythme"),
+      ]),
+      pre({class: "wcode"}, [code({}, [highlight(sample.code)]), span({class: "caret" "aria-hidden": "true"}, [])]),
+      figcaption(replace(t.code_caption "%n" text(sample.lines_count))),
+    ]),
+  ]),
+])
+
+fn demo(t) = section({class: "section demo" id: "demo" "aria-labelledby": "demo-title"}, [
+  div({class: "wrap split"}, [
+    div({class: "demo-text"}, [
+      head(t.demo_kicker t.demo_title "demo-title"),
+      p({class: "reveal"}, t.demo_text),
+    ]),
+    div({class: "device reveal"}, [
+      span({class: "device-notch" "aria-hidden": "true"}, []),
+      island(tempo.component {faster: t.demo_faster slower: t.demo_slower play: t.demo_play pause: t.demo_pause beats: t.demo_beats}),
+    ]),
+  ]),
+])
+
+fn how(t) = section({class: "section how" id: "how" "aria-labelledby": "how-title"}, [
+  div({class: "wrap"}, [
+    head(t.how_kicker t.how_title "how-title"),
+    ol({class: "steps"}, enumerate(t.steps).map { |pair|
+      li({class: "step reveal d{pair[0]}"}, [
+        span({class: "num" "aria-hidden": "true"}, text(pair[0] + 1)),
+        div({class: "step-body"}, [h3(pair[1].title), p(pair[1].text), code({class: "cmd"}, pair[1].code)]),
+      ])
+    }),
+  ]),
+])
+
+fn compare(t) = section({class: "section compare" id: "compare" "aria-labelledby": "compare-title"}, [
+  div({class: "wrap"}, [
+    head(t.compare_kicker t.compare_title "compare-title"),
+    p({class: "legend reveal"}, [
+      span({class: "key ours"}, t.compare_ours),
+      span({class: "key theirs"}, t.compare_theirs),
+    ]),
+    div({class: "rows"}, enumerate(t.compare_rows).map do |pair|
+      r = pair[1]
+      div({class: "crow reveal d{pair[0]}"}, [
+        h3({class: "clabel"}, r.label),
+        div({class: "cbar ours"}, [span({class: "fill w{r.ours_pct}"}, []), span({class: "val"}, [span({class: "sr"}, t.compare_ours + " : "), r.ours])]),
+        div({class: "cbar theirs"}, [span({class: "fill w{r.theirs_pct}"}, []), span({class: "val"}, [span({class: "sr"}, t.compare_theirs + " : "), r.theirs])]),
+      ])
+    end),
+  ]),
+])
+
+fn stats_band(t) = section({class: "section stats" "aria-label": t.nav_features}, [
+  ul({class: "wrap stat-list"}, enumerate(t.stats).map do |pair|
+    s = pair[1]
+    li({class: "stat reveal d{pair[0]}"}, [
+      span({class: "count to{s.n}" "aria-hidden": "true"}, [span({class: "suffix"}, s.suffix)]),
+      span({class: "sr"}, "{s.n}{s.suffix}"),
+      span({class: "stat-label"}, s.label),
+    ])
+  end),
+])
+
+fn faq(t) = section({class: "section faq" id: "faq" "aria-labelledby": "faq-title"}, [
+  div({class: "wrap narrow"}, [
+    head(t.faq_kicker t.faq_title "faq-title"),
+    div({class: "qas"}, enumerate(t.faq).map { |pair|
+      details({class: "qa reveal d{pair[0]}"}, [
+        summary([span(pair[1].q), span({class: "plus" "aria-hidden": "true"}, [])]),
+        p(pair[1].a),
+      ])
+    }),
+  ]),
+])
+
+fn final(t) = section({class: "final" id: "start" "aria-labelledby": "start-title"}, [
+  div({class: "notes" "aria-hidden": "true"}, (0..9).map { |i| span({class: "fnote n{i}"}, if i % 2 == 0 then "♪" else "♫") }),
+  div({class: "wrap final-in reveal"}, [
+    art.logo("final" 72),
+    h2({id: "start-title"}, t.final_title),
+    p(t.final_text),
+    a({href: "{layout.repo}/tree/master/template" class: "btn btn-light shine" rel: "noopener" target: "_blank"}, [art.github(), t.final_cta]),
+    p({class: "cmd-line"}, [code({}, "rymo new my_app"), code({}, "git push")]),
+  ]),
+])
+
+## The home page of a language.
+fn home(lang)
+  t = i18n.lang_texts(lang)
+  layout.shell(lang "" 200 t.meta_title t.meta_description [
+    hero(lang t),
+    ticker(t),
+    features(t),
+    code_section(t),
+    demo(t),
+    how(t),
+    compare(t),
+    stats_band(t),
+    faq(t),
+    final(t),
+  ])
+end

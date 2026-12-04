@@ -1,0 +1,155 @@
+# The 2D drawings of the site, in SVG, written in Rythme. Every moving part
+# has a class that styles.ry animates; nothing here needs a script.
+
+## An SVG element without children.
+fn el(tag attrs) = h(tag attrs, [])
+
+## The logo: four beats on a square, lit one after the other.
+## `id` keeps its gradient apart from the other logos of the page.
+fn logo(id size)
+  grad = "logo-{id}"
+  h("svg", {viewBox: "0 0 64 64" width: size height: size class: "logo" "aria-hidden": "true" focusable: "false"}, [
+    h("defs", {}, [
+      h("linearGradient", {id: grad x1: "0" y1: "0" x2: "1" y2: "1"}, [
+        el("stop", {offset: "0" "stop-color": "#6f7dff"}),
+        el("stop", {offset: ".55" "stop-color": "#3245c2"}),
+        el("stop", {offset: "1" "stop-color": "#9d7bff"}),
+      ]),
+    ]),
+    el("rect", {width: "64" height: "64" rx: "16" fill: "url(" + "#" + grad + ")"}),
+    el("rect", {x: "20" y: "9" width: "24" height: "46" rx: "6" fill: "none" stroke: "#fff" "stroke-opacity": ".28" "stroke-width": "2.5"}),
+    h("g", {fill: "#fff"}, [0, 1, 2, 3].map { |i| el("circle", {cx: text(14 + i * 12) cy: "32" r: "4.6" class: "beat d{i}"}) }),
+  ])
+end
+
+## The phone of the hero: a small app that keeps the beat, with a toast
+## that says the APK is ready. `t` gives the texts.
+fn phone(t)
+  bars = (0..6).map { |i| el("rect", {x: text(50 + i * 28) y: "300" width: "18" height: "90" rx: "9" class: "bar d{i}" fill: "url(#bar-fill)"}) }
+  dots = (0..3).map { |i| el("circle", {cx: text(95 + i * 30) cy: "418" r: "8" class: "pdot d{i}"}) }
+  tempos = ["120", "128", "140"] |> enumerate |> map(fn(pair) = h("text", {x: "140" y: "222" "text-anchor": "middle" class: "tempo t{pair[0]}"}, [pair[1]]))
+  h("svg", {viewBox: "0 0 280 560" class: "phone-art" role: "img" "aria-label": t.phone_title}, [
+    h("defs", {}, [
+      h("linearGradient", {id: "rim" x1: "0" y1: "0" x2: "1" y2: "1"}, [
+        el("stop", {offset: "0" "stop-color": "#8f9bff"}),
+        el("stop", {offset: ".5" "stop-color": "#ff6b8b"}),
+        el("stop", {offset: "1" "stop-color": "#2ee6a6"}),
+      ]),
+      h("linearGradient", {id: "scr" x1: "0" y1: "0" x2: "0" y2: "1"}, [
+        el("stop", {offset: "0" "stop-color": "#141a46"}),
+        el("stop", {offset: "1" "stop-color": "#0a0d27"}),
+      ]),
+      h("linearGradient", {id: "bar-fill" x1: "0" y1: "0" x2: "0" y2: "1"}, [
+        el("stop", {offset: "0" "stop-color": "#2ee6a6"}),
+        el("stop", {offset: "1" "stop-color": "#5b6cff"}),
+      ]),
+    ]),
+    el("rect", {x: "8" y: "8" width: "264" height: "544" rx: "46" fill: "#060820" stroke: "url(#rim)" "stroke-width": "5" class: "rim"}),
+    el("rect", {x: "22" y: "22" width: "236" height: "516" rx: "34" fill: "url(#scr)"}),
+    el("rect", {x: "108" y: "34" width: "64" height: "18" rx: "9" fill: "#04051a"}),
+    h("text", {x: "44" y: "48" class: "status"}, ["9:41"]),
+    h("g", {class: "signal"}, (0..2).map { |i| el("rect", {x: text(214 + i * 7) y: text(42 - i * 3) width: "4" height: text(6 + i * 3) rx: "1"}) }),
+    h("text", {x: "140" y: "112" "text-anchor": "middle" class: "app-title"}, [t.phone_title]),
+    el("circle", {cx: "140" cy: "200" r: "70" class: "halo"}),
+    h("g", {}, tempos),
+    h("text", {x: "140" y: "250" "text-anchor": "middle" class: "bpm-label"}, [t.phone_bpm]),
+    h("g", {class: "bars"}, bars),
+    h("g", {}, dots),
+    h("g", {class: "pbtn b1"}, [
+      el("rect", {x: "44" y: "456" width: "56" height: "44" rx: "22"}),
+      h("text", {x: "72" y: "485" "text-anchor": "middle"}, ["−"]),
+    ]),
+    h("g", {class: "pbtn play"}, [
+      el("circle", {cx: "140" cy: "478" r: "30"}),
+      el("path", {d: "M131 463 L156 478 L131 493 Z" class: "tri"}),
+    ]),
+    h("g", {class: "pbtn b2"}, [
+      el("rect", {x: "180" y: "456" width: "56" height: "44" rx: "22"}),
+      h("text", {x: "208" y: "485" "text-anchor": "middle"}, ["+"]),
+    ]),
+    el("rect", {x: "105" y: "522" width: "70" height: "5" rx: "2.5" fill: "#ffffff" opacity: ".35"}),
+    h("g", {class: "toast"}, [
+      el("rect", {x: "40" y: "54" width: "200" height: "34" rx: "17"}),
+      h("text", {x: "140" y: "76" "text-anchor": "middle"}, [t.phone_toast]),
+    ]),
+  ])
+end
+
+## The equalizer under the hero's buttons.
+fn equalizer() = h("svg", {viewBox: "0 0 240 40" class: "eq" "aria-hidden": "true" focusable: "false"},
+  (0..23).map { |i| el("rect", {x: text(i * 10) y: "0" width: "6" height: "40" rx: "3" class: "eqb d{i % 12}"}) })
+
+## A small icon of 24 × 24, drawn with lines, for the cards.
+fn icon(name)
+  parts = match name
+    "file" -> [
+      el("path", {d: "M6 2h8l5 5v15H6z"}),
+      el("path", {d: "M14 2v5h5"}),
+      el("path", {d: "M9 12h7M9 16h5" class: "scan"}),
+    ]
+    "same" -> [
+      el("rect", {x: "2" y: "4" width: "13" height: "10" rx: "1.5"}),
+      el("path", {d: "M5 18h7"}),
+      el("rect", {x: "16" y: "7" width: "6" height: "12" rx: "1.5" class: "hop"}),
+    ]
+    "rust" -> [
+      h("g", {class: "spin"}, [
+        el("circle", {cx: "12" cy: "12" r: "6"}),
+        el("path", {d: "M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"}),
+      ]),
+      el("circle", {cx: "12" cy: "12" r: "2"}),
+    ]
+    "phone" -> [
+      el("rect", {x: "6" y: "2" width: "12" height: "20" rx: "2.5"}),
+      el("path", {d: "M12 15V8M9 11l3-3 3 3" class: "lift"}),
+    ]
+    "shield" -> [
+      el("path", {d: "M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z"}),
+      el("path", {d: "m8.5 12 2.5 2.5 4.5-5" class: "tickmark"}),
+    ]
+    _ -> [
+      el("rect", {x: "3" y: "3" width: "7" height: "7" rx: "1" class: "px p0"}),
+      el("rect", {x: "14" y: "3" width: "7" height: "7" rx: "1" class: "px p1"}),
+      el("rect", {x: "3" y: "14" width: "7" height: "7" rx: "1" class: "px p2"}),
+      el("rect", {x: "14" y: "14" width: "7" height: "7" rx: "1" class: "px p3"}),
+    ]
+  end
+  h("svg", {viewBox: "0 0 24 24" class: "icon icon-{name}" "aria-hidden": "true" focusable: "false" fill: "none" stroke: "currentColor" "stroke-width": "1.8" "stroke-linecap": "round" "stroke-linejoin": "round"}, parts)
+end
+
+## A wave that never stops, as wide as its box: two layers that slide.
+fn waves(kind) = h("svg", {viewBox: "0 0 1440 120" preserveAspectRatio: "none" class: "waves {kind}" "aria-hidden": "true" focusable: "false"}, [
+  el("path", {d: wave_path(70 30) class: "wave w1"}),
+  el("path", {d: wave_path(80 22) class: "wave w2"}),
+  el("path", {d: wave_path(92 14) class: "wave w3"}),
+])
+
+## A wave of 2880 units, repeated every 720, from `y` with `depth` up and down.
+fn wave_path(y depth)
+  top = y - depth
+  crest = "M0 {y} Q180 {top} 360 {y} T720 {y}"
+  rest = (2..8).map(fn(i) = " T{i * 360} {y}") |> join("")
+  crest + rest + " V120 H0 Z"
+end
+
+## A check mark in a circle, drawn when it appears.
+fn check() = h("svg", {viewBox: "0 0 24 24" class: "check" "aria-hidden": "true" focusable: "false"}, [
+  el("circle", {cx: "12" cy: "12" r: "10"}),
+  el("path", {d: "m7.5 12.5 3 3 6-6.5"}),
+])
+
+## The arrow of the button that goes back to the top.
+fn arrow_up() = h("svg", {viewBox: "0 0 24 24" "aria-hidden": "true" focusable: "false" fill: "none" stroke: "currentColor" "stroke-width": "2.2" "stroke-linecap": "round" "stroke-linejoin": "round"}, [
+  el("path", {d: "M12 19V5M5 12l7-7 7 7"}),
+])
+
+## A small globe, before the language switcher.
+fn globe() = h("svg", {viewBox: "0 0 24 24" class: "globe" "aria-hidden": "true" focusable: "false" fill: "none" stroke: "currentColor" "stroke-width": "1.8"}, [
+  el("circle", {cx: "12" cy: "12" r: "9"}),
+  el("path", {d: "M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"}),
+])
+
+## The GitHub mark, for the links to the code.
+fn github() = h("svg", {viewBox: "0 0 24 24" class: "gh" "aria-hidden": "true" focusable: "false" fill: "currentColor"}, [
+  el("path", {d: "M12 1.5a10.5 10.5 0 0 0-3.3 20.5c.5.1.7-.2.7-.5v-1.9c-2.9.6-3.5-1.3-3.5-1.3-.5-1.2-1.2-1.5-1.2-1.5-.9-.7.1-.6.1-.6 1 .1 1.6 1.1 1.6 1.1.9 1.6 2.5 1.1 3.1.9.1-.7.4-1.1.7-1.4-2.3-.3-4.8-1.2-4.8-5.2 0-1.1.4-2.1 1.1-2.8-.1-.3-.5-1.4.1-2.8 0 0 .9-.3 2.9 1.1a9.9 9.9 0 0 1 5.2 0c2-1.4 2.9-1.1 2.9-1.1.6 1.5.2 2.5.1 2.8.7.8 1.1 1.7 1.1 2.8 0 4-2.5 4.9-4.8 5.2.4.3.7 1 .7 2v2.9c0 .3.2.6.7.5A10.5 10.5 0 0 0 12 1.5z"}),
+])

@@ -1,0 +1,21 @@
+# Rythme Mobile: the tool `rymo` and the Android engine, written in Rust.
+# The site (site/) is written in Rythme with Facile and is not part of it.
+[workspace]
+members = ["crates/rymo", "crates/rymo-android"]
+resolver = "3"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+repository = "https://github.com/maxlestage/rythme-mobile"
+rust-version = "1.95"
+
+[workspace.dependencies]
+rythme = { git = "https://github.com/maxlestage/Rythme", branch = "master", default-features = false }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true

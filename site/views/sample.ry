@@ -1,0 +1,28 @@
+# The app shown on the home page: the same file as template/app.ry, the
+# template that `rymo new` copies (tests/site_test.ry checks it runs).
+
+code = [
+  "# Tempo: a mobile app in Rythme.",
+  "type Msg = Faster | Slower | Toggle | Tap",
+  "",
+  "fn step(s msg) = match msg",
+  "  Faster -> \{..s bpm: constrain(s.bpm + 10 40 200)}",
+  "  Slower -> \{..s bpm: constrain(s.bpm - 10 40 200)}",
+  "  Toggle -> \{..s playing: not s.playing}",
+  "  Tap -> \{..s taps: s.taps + 1}",
+  "end",
+  "",
+  "fn view(s) = [",
+  "  label(\"Tempo\")",
+  "  label(\"\{s.bpm} BPM\")",
+  "  row([button(\"-\" Slower) button(\"+\" Faster)])",
+  "  button((if s.playing then \"Pause\" else \"Play\") Toggle)",
+  "  button(\"Tap: \{s.taps}\" Tap)",
+  "]",
+  "",
+  "start = \{bpm: 120 playing: false taps: 0}",
+  "app(\{title: \"Tempo\" width: 360 height: 640} start step view)",
+] |> join("\n")
+
+## How many lines the app has.
+lines_count = len(split(code "\n"))

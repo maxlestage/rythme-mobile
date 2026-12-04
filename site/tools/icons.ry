@@ -1,0 +1,79 @@
+# Draws the icons of the application (PWA) and the picture shared on social
+# networks, pixel by pixel, with Rythme itself:
+#   rythme site/tools/icons.ry site/public
+# writes icons/icon-192.png, icons/icon-512.png, icons/icon-maskable-512.png,
+# icons/apple-touch-icon.png and og.png in the folder given.
+
+ink = "#070a1f"
+brand = "#3245c2"
+light = "#8f9bff"
+mint = "#2ee6a6"
+
+## A rectangle with round corners, filled: two rectangles and four discs.
+fn rounded(x y w h r color) = [
+  rect(x + r y w - 2 * r h color),
+  rect(x y + r w h - 2 * r color),
+  circle(x + r y + r r color),
+  circle(x + w - r y + r r color),
+  circle(x + r y + h - r r color),
+  circle(x + w - r y + h - r r color),
+]
+
+## The mark of Rythme Mobile in a square of `size` pixels at (x, y): a phone
+## with the four beats of Rythme, the first one lit. `inset` leaves room
+## around it (for maskable icons, which are cut into a circle).
+fn mark(x y size inset)
+  s = size * (1 - 2 * inset)
+  ox = x + size * inset
+  oy = y + size * inset
+  phone_w = s * 0.46
+  phone_h = s * 0.80
+  px = ox + (s - phone_w) / 2
+  py = oy + (s - phone_h) / 2
+  border = s * 0.035
+  dot = s * 0.028
+  gap = phone_w * 0.17
+  first_x = px + phone_w / 2 - 1.5 * gap
+  dots = (0..3).map { |i| circle(first_x + i * gap py + phone_h / 2 dot if i == 0 then mint else "#ffffff") }
+  flatten([
+    rounded(px py phone_w phone_h s * 0.08 "#ffffff"),
+    rounded(px + border py + border phone_w - 2 * border phone_h - 2 * border s * 0.06 brand),
+    [rect(px + phone_w * 0.36 py + border * 1.6 phone_w * 0.28 border * 0.9 "#ffffff")],
+    dots,
+  ])
+end
+
+## An icon: the mark on a square of the brand color.
+fn icon(size inset) = flatten([[rect(0 0 size size brand)], mark(0 0 size inset)])
+
+## An icon whose corners are round, on the dark color of the site.
+fn round_icon(size) = flatten([[rect(0 0 size size ink)], rounded(0 0 size size size * 0.22 brand), mark(0 0 size 0.08)])
+
+## The picture of links on social networks: 1200 × 630.
+fn og() = flatten([
+  [rect(0 0 1200 630 ink)],
+  [circle(1050 80 260 "#141a4f") circle(150 600 220 "#1a1240")],
+  rounded(110 175 280 280 64 brand),
+  mark(110 175 280 0.05),
+  [
+    text_at(450 225 "Rythme Mobile" "#ffffff" 48),
+    text_at(452 310 "Mobile apps in a single" light 32),
+    text_at(452 355 "Rythme file." light 32),
+    text_at(452 430 "Rust + Rythme. No Java." mint 24),
+  ],
+])
+
+fn save(folder name size picture)
+  path = "{folder}/{name}"
+  match save_png(render(size.w size.h picture) path)
+    Ok(_) -> print("wrote {path}")
+    Err(e) -> fail("could not write {path}: {e}")
+  end
+end
+
+folder = unwrap_or(first(args()) "site/public")
+save(folder "icons/icon-192.png" {w: 192 h: 192} round_icon(192))
+save(folder "icons/icon-512.png" {w: 512 h: 512} round_icon(512))
+save(folder "icons/icon-maskable-512.png" {w: 512 h: 512} icon(512 0.14))
+save(folder "icons/apple-touch-icon.png" {w: 180 h: 180} icon(180 0.06))
+save(folder "og.png" {w: 1200 h: 630} og())

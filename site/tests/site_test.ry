@@ -1,0 +1,107 @@
+# The tests of the site: `facile test site` runs them against the
+# application, in memory, without opening a port.
+
+use "../i18n.ry" as i18n
+use "../styles.ry" as styles
+use "../views/sample.ry" as sample
+
+test "the home page goes to the language of the browser"
+  spanish = client.get("/" {headers: {"accept-language": "es-ES,es;q=0.9,en;q=0.8"}})
+  assert_eq(spanish.status 302)
+  assert_eq(get(spanish.headers "location") Some("/es"))
+  english = client.get("/" {headers: {"accept-language": "en-GB,en;q=0.9"}})
+  assert_eq(get(english.headers "location") Some("/en"))
+  other = client.get("/" {headers: {"accept-language": "de-DE"}})
+  assert_eq(get(other.headers "location") Some("/fr"))
+end
+
+test "every language has its home page, with every section"
+  i18n.languages.each do |lang|
+    res = client.get("/{lang}")
+    assert_eq(res.status 200)
+    assert(res.body.contains("<html lang=\"{lang}\">") "the page says its language")
+    ["features", "code", "demo", "how", "compare", "faq", "start"].each do |id|
+      assert(res.body.contains("id=\"{id}\"") "the section {id} is on /{lang}")
+    end
+    assert(res.body.contains("hreflang=\"es\"") "the other languages are linked")
+    assert(res.body.contains("facile-island") "the demo is an island")
+    assert(res.body.contains("/manifest.webmanifest") "the page links the manifest")
+  end
+end
+
+test "the texts are in the language of the page"
+  assert(client.get("/fr").body.contains("Des applis mobiles") "French")
+  assert(client.get("/en").body.contains("Mobile apps") "English")
+  assert(client.get("/es").body.contains("Apps móviles") "Spanish")
+end
+
+test "every language has the same texts"
+  assert_eq(keys(i18n.en) keys(i18n.fr))
+  assert_eq(keys(i18n.es) keys(i18n.fr))
+  [i18n.en, i18n.es].each do |t|
+    assert_eq(len(t.features) len(i18n.fr.features))
+    assert_eq(len(t.faq) len(i18n.fr.faq))
+    assert_eq(len(t.steps) len(i18n.fr.steps))
+    assert_eq(len(t.legal_sections) len(i18n.fr.legal_sections))
+  end
+end
+
+test "the footer is complete"
+  body = client.get("/en").body
+  ["/en/legal", "/en/legal#privacy", "/en/legal#accessibility", "/sitemap.xml", "/health",
+   "github.com/maxlestage/rythme-mobile/releases", "github.com/maxlestage/Rythme", "github.com/maxlestage/Facile",
+   "github.com/maxlestage/RYFORGE", "CONTRIBUTING.md", "LICENSE", "ROADMAP.md", "CHANGELOG.md"].each do |link|
+    assert(body.contains(link) "the footer links {link}")
+  end
+end
+
+test "the legal page exists in every language"
+  i18n.languages.each do |lang|
+    res = client.get("/{lang}/legal")
+    assert_eq(res.status 200)
+    assert(res.body.contains("id=\"privacy\"") "privacy on /{lang}/legal")
+  end
+end
+
+test "an unknown address gets the 404 page, in its language"
+  assert_eq(client.get("/de").status 404)
+  lost = client.get("/es/nowhere")
+  assert_eq(lost.status 404)
+  assert(lost.body.contains(i18n.es.not_found_title) "the 404 page speaks Spanish")
+end
+
+test "the style sheet is served, with its animations"
+  res = client.get("/app.css")
+  assert_eq(res.status 200)
+  assert(unwrap_or(get(res.headers "content-type") "").starts_with("text/css") "CSS")
+  assert(res.body.contains("@keyframes marquee") "the animations are there")
+  assert(res.body.contains("prefers-reduced-motion") "less motion when asked")
+  assert(res.body.contains("overflow-x:clip") "nothing scrolls sideways")
+  assert_eq(res.body styles.sheet)
+end
+
+test "the site is an installable application"
+  manifest = client.get("/manifest.webmanifest")
+  assert_eq(manifest.status 200)
+  assert(manifest.body.contains("icon-maskable-512.png") "a maskable icon")
+  assert_eq(client.get("/sw.js").status 200)
+  assert_eq(client.get("/static/icons/icon-192.png").status 200)
+  assert_eq(client.get("/icon.svg").status 200)
+end
+
+test "search engines find every page"
+  map = client.get("/sitemap.xml").body
+  ["/fr", "/en", "/es", "/fr/legal", "/en/legal", "/es/legal"].each do |p|
+    assert(map.contains("<loc>{p}</loc>") "the sitemap lists {p}")
+  end
+  assert(client.get("/robots.txt").body.contains("Sitemap") "robots.txt names the sitemap")
+end
+
+test "the app shown on the home page is the template"
+  assert(sample.code.contains("app(\{title: \"Tempo\"") "the sample opens an app")
+  assert_eq(sample.lines_count 20)
+end
+
+test "the server says it is well"
+  assert_eq(client.get("/health").json.status "ok")
+end
