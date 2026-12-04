@@ -92,9 +92,10 @@ end
 test "search engines find every page"
   map = client.get("/sitemap.xml").body
   ["/fr", "/en", "/es", "/fr/legal", "/en/legal", "/es/legal"].each do |p|
-    assert(map.contains("<loc>{p}</loc>") "the sitemap lists {p}")
+    assert(map.contains("{p}</loc>") "the sitemap lists {p}")
   end
-  assert(client.get("/robots.txt").body.contains("Sitemap") "robots.txt names the sitemap")
+  assert(map.contains("<loc>https://") "the addresses are absolute")
+  assert(client.get("/robots.txt").body.contains("/sitemap.xml") "robots.txt names the sitemap")
 end
 
 test "the app shown on the home page is the template"

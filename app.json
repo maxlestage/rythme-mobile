@@ -1,6 +1,7 @@
 {
   "name": "Rythme Mobile",
   "description": "The presentation site of Rythme Mobile, written in Rythme with Facile.",
+  "website": "https://rythme-mobile-37469adf32a8.herokuapp.com",
   "repository": "https://github.com/maxlestage/rythme-mobile",
   "stack": "container",
   "env": {

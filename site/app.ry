@@ -9,6 +9,9 @@ use views/art
 use views/home
 use views/pages
 
+## The address of the site, for search engines and social networks (BASE_URL wins).
+base = unwrap_or(env("BASE_URL") "https://rythme-mobile-37469adf32a8.herokuapp.com")
+
 ## The home page goes to the language the browser prefers.
 fn root(req) = redirect("/" + i18n.preferred(unwrap_or(req.header("accept-language") "")) 302)
   |> with_header("vary" "accept-language")
@@ -33,13 +36,13 @@ fn icon_file(req) = render(art.logo("file" 64))
   |> with_header("content-type" "image/svg+xml")
   |> with_header("cache-control" "public, max-age=86400")
 
-fn robots(req) = "User-agent: *\nAllow: /\nSitemap: /sitemap.xml\n"
+fn robots(req) = "User-agent: *\nAllow: /\nSitemap: {base}/sitemap.xml\n"
   |> with_header("content-type" "text/plain; charset=utf-8")
 
 ## Every page of every language, for search engines.
 fn sitemap(req)
   paths = i18n.languages |> map(fn(lang) = ["/{lang}", "/{lang}/legal"]) |> flatten
-  urls = paths.map { |p| "<url><loc>{p}</loc></url>" } |> join("")
+  urls = paths.map { |p| "<url><loc>{base}{p}</loc></url>" } |> join("")
   "<?xml version=\"1.0\" encoding=\"UTF-8\"?><urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">{urls}</urlset>"
     |> with_header("content-type" "application/xml; charset=utf-8")
 end
@@ -52,7 +55,7 @@ fn lost(req)
 end
 
 app("rythme-mobile-site")
-  |> settings({client_ip: :heroku})
+  |> settings({client_ip: :heroku base_url: base})
   |> on_get("/" root)
   |> on_get("/app.css" style_sheet)
   |> on_get("/icon.svg" icon_file)

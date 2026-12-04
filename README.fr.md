@@ -4,7 +4,7 @@
 Android sont écrits en Rust : pas de Java, pas de Kotlin, pas de JavaScript,
 pas de fichier de configuration.
 
-[English](README.md) · [Español](README.es.md)
+**Site : [https://rythme-mobile-37469adf32a8.herokuapp.com/fr](https://rythme-mobile-37469adf32a8.herokuapp.com/fr)** · [English](README.md) · [Español](README.es.md)
 
 Toute l'appli tient dans [`template/app.ry`](template/app.ry) : 20 lignes.
 
