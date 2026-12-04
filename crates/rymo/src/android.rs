@@ -15,12 +15,13 @@ use crate::project::{Info, info};
 /// `RYMO_TARGETS` gives others (`x86_64-linux-android` for an emulator).
 const TARGETS: &str = "aarch64-linux-android";
 
-/// Where the engine comes from: `RYMO_ENGINE` (a folder: the crate
-/// rymo-android, to work on it), else the repository of Rythme Mobile.
-fn engine() -> String {
+/// Where an engine (`rymo-android`, `rymo-ios`) comes from: `RYMO_ENGINE`
+/// (the folder of a copy of the repository of Rythme Mobile, to work on it),
+/// else the repository on GitHub.
+pub fn engine(name: &str) -> String {
     match std::env::var("RYMO_ENGINE") {
         Ok(path) if !path.is_empty() => {
-            let path = std::fs::canonicalize(&path).unwrap_or_else(|_| PathBuf::from(&path));
+            let path = std::fs::canonicalize(&path).unwrap_or_else(|_| PathBuf::from(&path)).join("crates").join(name);
             format!("{{ path = {:?} }}", path.display().to_string())
         }
         _ => "{ git = \"https://github.com/maxlestage/rythme-mobile\", branch = \"master\" }".into(),
@@ -63,6 +64,7 @@ package = "{id}"
 apk_name = "{slug}"
 build_targets = [{targets}]
 strip = "strip"
+resources = "res"
 
 [package.metadata.android.sdk]
 min_sdk_version = 26
@@ -70,6 +72,7 @@ target_sdk_version = 37
 
 [package.metadata.android.application]
 label = {name:?}
+icon = "@mipmap/ic_launcher"
 theme = "@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen"
 
 [[package.metadata.android.application.activity]]
@@ -92,7 +95,7 @@ categories = ["android.intent.category.LAUNCHER"]
         id = app.id,
         name = app.name,
         version = env!("CARGO_PKG_VERSION"),
-        engine = engine(),
+        engine = engine("rymo-android"),
     )
 }
 
@@ -127,6 +130,14 @@ pub fn build(dir: &Path) -> Result<(), String> {
     std::fs::create_dir_all(&project).map_err(|e| e.to_string())?;
     std::fs::write(project.join("Cargo.toml"), manifest(&app, &targets, keystore.as_deref())).map_err(|e| e.to_string())?;
     std::fs::write(project.join("lib.rs"), LIB).map_err(|e| e.to_string())?;
+    // The icon: icon.png of the app as it is (Android scales it), or the one Rythme draws.
+    let mipmap = project.join("res").join("mipmap-xxxhdpi");
+    std::fs::create_dir_all(&mipmap).map_err(|e| e.to_string())?;
+    let icon = match crate::icon::given(&dir) {
+        Some(path) => std::fs::read(path).map_err(|e| e.to_string())?,
+        None => crate::icon::drawn(&app.name, 192),
+    };
+    std::fs::write(mipmap.join("ic_launcher.png"), icon).map_err(|e| e.to_string())?;
 
     println!("Building {} ({}) for {}…", app.name, app.id, targets.join(", "));
     let mut cargo = Command::new("cargo");
@@ -157,8 +168,9 @@ pub fn build(dir: &Path) -> Result<(), String> {
     Ok(())
 }
 
-/// Says what is there and what is missing to build for Android.
-pub fn doctor() -> Result<(), String> {
+/// Says what is there and what is missing to build for Android and iOS (or
+/// only `which` of them). Fails when nothing asked can be built.
+pub fn doctor(which: Option<&str>) -> Result<(), String> {
     let found = |what: &str, path: Option<String>| match path {
         Some(p) => println!("  ✓ {what}: {p}"),
         None => println!("  ✗ {what}"),
@@ -171,16 +183,31 @@ pub fn doctor() -> Result<(), String> {
     found("keytool (Java)", output("keytool", &["-help"]).map(|_| "found".to_string()));
     let missing = problems();
     if missing.is_empty() {
-        println!("\nEverything is there: rymo build android");
+        println!("\nAndroid: everything is there: rymo build android");
+    } else {
+        println!("\nAndroid: missing\n{}", list(&missing));
+    }
+    let ios = crate::ios::problems("aarch64-apple-ios");
+    if ios.is_empty() {
+        found("Xcode", output("xcodebuild", &["-version"]));
+        println!("\niOS: everything is there: rymo build ios");
+    } else {
+        println!("\niOS: missing\n{}", list(&ios));
+    }
+    let ready = match which {
+        Some("android") => missing.is_empty(),
+        Some("ios") => ios.is_empty(),
+        _ => missing.is_empty() || ios.is_empty(),
+    };
+    if ready {
         Ok(())
     } else {
-        println!("\nMissing:\n{}", list(&missing));
         println!("\nNo computer? Build on GitHub: the workflow of `rymo new` does all this for you.");
         Err(String::new())
     }
 }
 
-fn list(items: &[String]) -> String {
+pub fn list(items: &[String]) -> String {
     items.iter().map(|i| format!("  - {i}")).collect::<Vec<_>>().join("\n")
 }
 
@@ -210,7 +237,7 @@ fn problems() -> Vec<String> {
 }
 
 /// The first line a command writes, if it runs and succeeds.
-fn output(program: &str, args: &[&str]) -> Option<String> {
+pub fn output(program: &str, args: &[&str]) -> Option<String> {
     let out = Command::new(program).args(args).output().ok()?;
     if !out.status.success() {
         return None;
@@ -278,6 +305,7 @@ mod tests {
         assert!(m.contains("name = \"android.app.NativeActivity\""));
         assert!(m.contains("value = \"tempo\""), "the library Android loads");
         assert!(m.contains("label = \"Tempo\""));
+        assert!(m.contains("icon = \"@mipmap/ic_launcher\""));
         assert!(m.contains("build_targets = [\"aarch64-linux-android\"]"));
         assert!(m.contains("path = \"/k/debug.keystore\""));
         assert!(m.contains("[workspace]"), "never part of another project");

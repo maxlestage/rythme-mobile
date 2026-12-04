@@ -11,7 +11,7 @@ const TEMPLATE: &[(&str, &str)] = &[
     ("app.ry", include_str!("../../../template/app.ry")),
     ("README.md", include_str!("../../../template/README.md")),
     (".gitignore", include_str!("../../../template/.gitignore")),
-    (".github/workflows/android.yml", include_str!("../../../template/.github/workflows/android.yml")),
+    (".github/workflows/app.yml", include_str!("../../../template/.github/workflows/app.yml")),
 ];
 
 pub fn new(dir: &Path) -> Result<(), String> {
@@ -114,7 +114,7 @@ mod tests {
         new(&dir).unwrap();
         let app = std::fs::read_to_string(dir.join("app.ry")).unwrap();
         assert!(app.contains("title: \"Beat Box\""));
-        assert!(dir.join(".github/workflows/android.yml").is_file());
+        assert!(dir.join(".github/workflows/app.yml").is_file());
         assert!(new(&dir).is_err(), "never written over");
         std::fs::remove_dir_all(dir.parent().unwrap()).unwrap();
     }

@@ -1,6 +1,6 @@
 # Checks and tests every push. When everything is green, the branch is
 # brought into master by itself (but the branches whose name starts with
-# wip/); master is then deployed (heroku.yml) and the APK is built (android.yml).
+# wip/); master is then deployed (heroku.yml) and the apps are built (apps.yml).
 
 name: CI
 
@@ -52,6 +52,10 @@ jobs:
           bin="$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
           export CC_aarch64_linux_android="$bin/aarch64-linux-android26-clang" AR_aarch64_linux_android="$bin/llvm-ar"
           cargo clippy -p rymo-android --target aarch64-linux-android -- -D warnings
+      - name: Clippy for iOS
+        run: |
+          rustup target add aarch64-apple-ios
+          cargo clippy -p rymo-ios --target aarch64-apple-ios -- -D warnings
       - name: The template has no mistakes
         run: cargo run -q -p rymo -- check template
 
@@ -112,4 +116,4 @@ jobs:
           TARGET: ${{ github.event.repository.default_branch }}
         run: |
           gh workflow run heroku.yml --ref "$TARGET" --repo "$GITHUB_REPOSITORY"
-          gh workflow run android.yml --ref "$TARGET" --repo "$GITHUB_REPOSITORY"
+          gh workflow run apps.yml --ref "$TARGET" --repo "$GITHUB_REPOSITORY"

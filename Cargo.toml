@@ -1,7 +1,7 @@
 # Rythme Mobile: the tool `rymo` and the Android engine, written in Rust.
 # The site (site/) is written in Rythme with Facile and is not part of it.
 [workspace]
-members = ["crates/rymo", "crates/rymo-android"]
+members = ["crates/rymo", "crates/rymo-engine", "crates/rymo-android", "crates/rymo-ios"]
 resolver = "3"
 
 [workspace.package]

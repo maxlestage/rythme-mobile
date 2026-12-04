@@ -7,8 +7,10 @@ Thank you! Issues and pull requests are welcome, in English, French or Spanish.
 | Folder | What | Checked by |
 |---|---|---|
 | `crates/rymo` | the command line tool | `cargo test`, `cargo clippy` |
-| `crates/rymo-android` | the Android engine | `cargo test`, `cargo clippy --target aarch64-linux-android` |
-| `template` | the app of `rymo new` (and of the site) | `rymo check template`, the Android workflow |
+| `crates/rymo-engine` | what the engines share | `cargo test` |
+| `crates/rymo-android` | the Android engine | `cargo clippy --target aarch64-linux-android` |
+| `crates/rymo-ios` | the iOS engine | `cargo test`, `cargo clippy --target aarch64-apple-ios`, the simulator in `apps.yml` |
+| `template` | the app of `rymo new` (and of the site) | `rymo check template`, the workflow `apps.yml` |
 | `site` | the presentation site (Rythme + Facile) | `facile check site`, `facile test site` |
 
 ## Before a pull request

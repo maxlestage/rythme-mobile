@@ -170,7 +170,7 @@ fn shell(lang rest status title description body)
       "@context": "https://schema.org"
       "@type": "SoftwareApplication"
       name: "Rythme Mobile"
-      operatingSystem: "Android"
+      operatingSystem: "Android, iOS"
       applicationCategory: "DeveloperApplication"
       description: description
       inLanguage: lang

@@ -18,23 +18,13 @@ use ndk::hardware_buffer_format::HardwareBufferFormat;
 use ndk::native_window::NativeWindow;
 use rythme::window::{Input, Key, Screen};
 
-use crate::{Fit, STACK_SIZE, blit, run, unpack};
+use rymo_engine::{Fit, blit};
 
 /// Runs the app on the phone: called by the `android_main` of the project
 /// that `rymo build android` writes.
 pub fn main(app: AndroidApp) {
     let dir = app.internal_data_path().unwrap_or_else(std::env::temp_dir).join("app");
-    let path = match unpack(&dir) {
-        Ok(path) => path,
-        Err(_) => return,
-    };
-    let main = rythme::window::claim_main_thread_for_screens();
-    let finished = main.finished();
-    let child = std::thread::Builder::new().name("rythme".into()).stack_size(STACK_SIZE).spawn(move || {
-        let _finished = finished;
-        run(&path)
-    });
-    let Ok(child) = child else { return };
+    let Some((main, child)) = rymo_engine::start(&dir) else { return };
     // The window of `play` or `app` is the whole screen of the phone, once it is there.
     main.serve_with(child, move |_title, _width, _height| Ok(Phone::new(app.clone())));
     // Returning finishes the activity: the app is closed.

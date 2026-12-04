@@ -1,0 +1,143 @@
+# Builds the app of the template (template/app.ry) with the engines of this
+# repository: the APK on Linux, the IPA on a Mac of GitHub; launches the
+# iPhone app in the simulator and keeps a screenshot of it; then publishes
+# the APK and the IPA in the Releases: the site links to them.
+
+name: Apps
+
+on:
+  push:
+    branches: [master]
+    paths: ["crates/**", "template/**", "Cargo.toml", "Cargo.lock", ".github/workflows/apps.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apps
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  RYMO_ENGINE: ${{ github.workspace }}
+  RYMO_BUILD: ${{ github.run_number }}
+  # Rythme comes from GitHub. While its repository is private, a REPOS_TOKEN
+  # secret (a GitHub token that can read it: Settings, Secrets and variables,
+  # Actions) is handed to git by a credential helper.
+  REPOS_TOKEN: ${{ secrets.REPOS_TOKEN }}
+  CARGO_NET_GIT_FETCH_WITH_CLI: "true"
+  GIT_CONFIG_COUNT: ${{ secrets.REPOS_TOKEN != '' && 1 || 0 }}
+  GIT_CONFIG_KEY_0: credential.https://github.com.helper
+  GIT_CONFIG_VALUE_0: '!f() { test "$1" = get && echo username=x-access-token && echo "password=$REPOS_TOKEN"; }; f'
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - name: Can Rythme be read?
+        run: |
+          if ! GIT_TERMINAL_PROMPT=0 git ls-remote https://github.com/maxlestage/Rythme HEAD > /dev/null 2>&1; then
+            echo "::error::The repository of Rythme cannot be read: add a REPOS_TOKEN secret, a GitHub token that can read maxlestage/Rythme (Settings, Secrets and variables, Actions)."
+            exit 1
+          fi
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/bin
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+            template/.rymo/android/target
+          key: android-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: android-${{ runner.os }}-
+      - name: Install rymo (this repository) and cargo-apk2
+        run: |
+          cargo install --locked --path crates/rymo
+          cargo install --locked cargo-apk2 --version 1.5.0
+      - run: rymo doctor android
+      - run: rymo build android template
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android
+          path: template/dist/*.apk
+
+  ios:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios, aarch64-apple-ios-sim
+      - name: Can Rythme be read?
+        run: |
+          if ! GIT_TERMINAL_PROMPT=0 git ls-remote https://github.com/maxlestage/Rythme HEAD > /dev/null 2>&1; then
+            echo "::error::The repository of Rythme cannot be read: add a REPOS_TOKEN secret, a GitHub token that can read maxlestage/Rythme (Settings, Secrets and variables, Actions)."
+            exit 1
+          fi
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/bin
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+            template/.rymo/ios/target
+          key: ios-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: ios-${{ runner.os }}-
+      - name: Install rymo (this repository)
+        run: cargo install --locked --path crates/rymo
+      - run: rymo doctor ios
+      - name: The app in the simulator
+        run: rymo build ios --simulator template
+      - name: Launch it, take a screenshot, check it still runs
+        run: |
+          set -euo pipefail
+          udid=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone')))")
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl install "$udid" template/.rymo/ios/tempo.app
+          xcrun simctl launch "$udid" app.rythme.tempo
+          sleep 15
+          mkdir -p shots
+          xcrun simctl io "$udid" screenshot shots/simulator.png
+          if ! xcrun simctl spawn "$udid" launchctl list | grep -q "app.rythme.tempo"; then
+            echo "::error::The app stopped in the simulator."
+            xcrun simctl spawn "$udid" log show --last 2m --style compact --predicate 'process == "tempo"' | tail -80 || true
+            exit 1
+          fi
+          echo "The app runs in the simulator."
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: simulator-screenshot
+          path: shots/
+      - name: The app for the iPhone
+        run: rymo build ios template
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ios
+          path: template/dist/*.ipa
+
+  release:
+    needs: [android, ios]
+    if: always() && (needs.android.result == 'success' || needs.ios.result == 'success')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: "{android,ios}"
+          path: dist
+          merge-multiple: true
+      - name: Publish the APK and the IPA
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "tempo-${{ github.run_number }}" dist/* --repo "$GITHUB_REPOSITORY" \
+            --title "Tempo, build ${{ github.run_number }}" \
+            --notes "The template app (template/app.ry), built by rymo. Android: open this page on the phone and tap tempo.apk. iPhone: tempo.ipa, signed ad hoc, through SideStore or AltStore." \
+            --latest

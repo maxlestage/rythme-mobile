@@ -1,0 +1,157 @@
+# Builds the app at each push, for Android (dist/<app>.apk, on Linux) and
+# for the iPhone (dist/<app>.ipa, on a Mac of GitHub), and puts both in the
+# Releases of the repository: open the latest release on the phone.
+#
+# Settings (Settings, Secrets and variables, Actions):
+#   - secret REPOS_TOKEN: a GitHub token that can read maxlestage/Rythme,
+#     while its repository is private.
+#   - variable APP_ID (optional): the id of the app, com.example.tempo
+#     (else app.rythme.<name>). For the App Store it is the bundle id of
+#     the provisioning profile.
+# iPhone, signed for TestFlight (an Apple Developer account), all optional:
+#   - secrets IOS_CERTIFICATE_P12 (the certificate and its key, a .p12 in
+#     base64), IOS_CERTIFICATE_PASSWORD, IOS_PROVISIONING_PROFILE (the
+#     .mobileprovision in base64): the .ipa is signed with them.
+#   - secrets APP_STORE_CONNECT_KEY_ID, APP_STORE_CONNECT_ISSUER_ID,
+#     APP_STORE_CONNECT_KEY (the .p8 in base64): the .ipa goes to TestFlight.
+# Without them the .ipa is signed ad hoc, for SideStore or AltStore, which
+# sign it again with your Apple ID.
+name: App
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: app-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  RYMO_ID: ${{ vars.APP_ID }}
+  RYMO_BUILD: ${{ github.run_number }}
+  # Rythme comes from GitHub: while its repository is private, the REPOS_TOKEN
+  # secret is handed to git by a credential helper.
+  REPOS_TOKEN: ${{ secrets.REPOS_TOKEN }}
+  CARGO_NET_GIT_FETCH_WITH_CLI: "true"
+  GIT_CONFIG_COUNT: ${{ secrets.REPOS_TOKEN != '' && 1 || 0 }}
+  GIT_CONFIG_KEY_0: credential.https://github.com.helper
+  GIT_CONFIG_VALUE_0: '!f() { test "$1" = get && echo username=x-access-token && echo "password=$REPOS_TOKEN"; }; f'
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - name: Can Rythme be read?
+        run: |
+          if ! GIT_TERMINAL_PROMPT=0 git ls-remote https://github.com/maxlestage/Rythme HEAD > /dev/null 2>&1; then
+            echo "::error::The repository of Rythme cannot be read: add a REPOS_TOKEN secret, a GitHub token that can read maxlestage/Rythme (Settings, Secrets and variables, Actions)."
+            exit 1
+          fi
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/bin
+            ~/.cargo/registry
+            ~/.cargo/git
+            .rymo/android/target
+          key: android-${{ runner.os }}-${{ github.sha }}
+          restore-keys: android-${{ runner.os }}-
+      - name: Install rymo and cargo-apk2
+        run: |
+          cargo install --locked --git https://github.com/maxlestage/rythme-mobile rymo
+          cargo install --locked cargo-apk2 --version 1.5.0
+      - run: rymo check
+      - run: rymo test
+      - run: rymo build android
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android
+          path: dist/*.apk
+
+  ios:
+    runs-on: macos-26
+    env:
+      IOS_CERTIFICATE_P12: ${{ secrets.IOS_CERTIFICATE_P12 }}
+      IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+      IOS_PROVISIONING_PROFILE: ${{ secrets.IOS_PROVISIONING_PROFILE }}
+      APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+      APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+      APP_STORE_CONNECT_KEY: ${{ secrets.APP_STORE_CONNECT_KEY }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+      - name: Can Rythme be read?
+        run: |
+          if ! GIT_TERMINAL_PROMPT=0 git ls-remote https://github.com/maxlestage/Rythme HEAD > /dev/null 2>&1; then
+            echo "::error::The repository of Rythme cannot be read: add a REPOS_TOKEN secret, a GitHub token that can read maxlestage/Rythme (Settings, Secrets and variables, Actions)."
+            exit 1
+          fi
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/bin
+            ~/.cargo/registry
+            ~/.cargo/git
+            .rymo/ios/target
+          key: ios-${{ runner.os }}-${{ github.sha }}
+          restore-keys: ios-${{ runner.os }}-
+      - name: Install rymo
+        run: cargo install --locked --git https://github.com/maxlestage/rythme-mobile rymo
+      - name: The certificate and the profile
+        if: env.IOS_CERTIFICATE_P12 != '' && env.IOS_PROVISIONING_PROFILE != ''
+        run: |
+          set -euo pipefail
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          password=$(openssl rand -hex 16)
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          echo "$IOS_CERTIFICATE_P12" | base64 --decode > "$RUNNER_TEMP/certificate.p12"
+          security import "$RUNNER_TEMP/certificate.p12" -k "$keychain" -P "$IOS_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$keychain" > /dev/null
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+          identity=$(security find-identity -v -p codesigning "$keychain" | awk 'NR==1 {print $2}')
+          echo "$IOS_PROVISIONING_PROFILE" | base64 --decode > "$RUNNER_TEMP/profile.mobileprovision"
+          echo "RYMO_IOS_IDENTITY=$identity" >> "$GITHUB_ENV"
+          echo "RYMO_IOS_PROFILE=$RUNNER_TEMP/profile.mobileprovision" >> "$GITHUB_ENV"
+      - run: rymo check
+      - run: rymo build ios
+      - name: TestFlight
+        if: env.RYMO_IOS_IDENTITY != '' && env.APP_STORE_CONNECT_KEY_ID != ''
+        run: |
+          mkdir -p ~/.appstoreconnect/private_keys
+          echo "$APP_STORE_CONNECT_KEY" | base64 --decode > ~/.appstoreconnect/private_keys/AuthKey_"$APP_STORE_CONNECT_KEY_ID".p8
+          xcrun altool --upload-app --type ios --file dist/*.ipa \
+            --apiKey "$APP_STORE_CONNECT_KEY_ID" --apiIssuer "$APP_STORE_CONNECT_ISSUER_ID"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ios
+          path: dist/*.ipa
+
+  release:
+    needs: [android, ios]
+    if: always() && (needs.android.result == 'success' || needs.ios.result == 'success')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Publish the app
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "build-${{ github.run_number }}" dist/* --repo "$GITHUB_REPOSITORY" \
+            --title "Build ${{ github.run_number }}" \
+            --notes "Android: open this page on the phone and tap the .apk. iPhone: the .ipa, through TestFlight, SideStore or AltStore. Built from ${{ github.sha }}." \
+            --latest

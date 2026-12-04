@@ -9,11 +9,14 @@
 //! rymo check              finds the mistakes, without running anything
 //! rymo test               runs the tests (`test "..."` in the .ry files)
 //! rymo run                opens the app in a window, on a computer
-//! rymo build android      makes dist/<app>.apk, to install on a phone
-//! rymo doctor             says what is missing to build for Android
+//! rymo build android      makes dist/<app>.apk, for an Android phone
+//! rymo build ios          makes dist/<app>.ipa, for an iPhone (on a Mac)
+//! rymo doctor             says what is missing to build for Android and iOS
 //! ```
 
 mod android;
+mod icon;
+mod ios;
 mod project;
 
 use std::path::{Path, PathBuf};
@@ -26,13 +29,16 @@ Usage:
   rymo check [folder]          finds the mistakes of the app, without running it
   rymo test [folder]           runs the tests of the app
   rymo run [folder]            opens the app in a window (on a computer)
-  rymo build android [folder]  makes dist/<app>.apk, to install on a phone
-  rymo doctor                  says what is missing to build for Android
+  rymo build android [folder]  makes dist/<app>.apk, for an Android phone
+  rymo build ios [folder]      makes dist/<app>.ipa, for an iPhone (on a Mac);
+                               --simulator: dist/<app>-simulator.zip, for Xcode's simulator
+  rymo doctor [android|ios]    says what is missing to build for Android and iOS
   rymo version                 the versions of rymo and Rythme
 
 The folder is the current one when it is not given.
 Without a computer: put app.ry in a GitHub repository with the workflow that
-`rymo new` writes; each push builds the APK and puts it in the Releases.";
+`rymo new` writes; each push builds the APK and the IPA and puts them in the
+Releases (the iPhone app is built on GitHub's Macs).";
 
 /// Deep recursion needs a big stack, as in the `rythme` program.
 const STACK_SIZE: usize = 1 << 30;
@@ -59,8 +65,19 @@ fn main() -> ExitCode {
             let dir = folder(rest);
             check(&dir).and_then(|()| android::build(&dir))
         }
-        ["build", ..] => Err("build what? `rymo build android` (iOS comes later: see ROADMAP.md)".into()),
-        ["doctor"] => android::doctor(),
+        ["build", "ios", rest @ ..] => {
+            let simulator = rest.contains(&"--simulator");
+            let rest: Vec<&str> = rest.iter().copied().filter(|w| *w != "--simulator").collect();
+            if rest.len() > 1 {
+                Err(format!("rymo build ios [--simulator] [folder], not: {}", rest.join(" ")))
+            } else {
+                let dir = folder(&rest);
+                check(&dir).and_then(|()| ios::build(&dir, simulator))
+            }
+        }
+        ["build", ..] => Err("build what? `rymo build android` or `rymo build ios`".into()),
+        ["doctor"] => android::doctor(None),
+        ["doctor", which @ ("android" | "ios")] => android::doctor(Some(which)),
         _ => Err(format!("unknown command: rymo {}\n\n{HELP}", words.join(" "))),
     };
     match result {
